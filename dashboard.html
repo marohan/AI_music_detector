@@ -1,0 +1,3253 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>스펙트럼 격자 기반 AI 음원 탐지기 — 로컬 대시보드</title>
+<style>
+  :root {
+    --bg: #0b0f17;
+    --bg-elev: #111827;
+    --bg-card: #161f30;
+    --bg-soft: #1c273c;
+    --border: #243047;
+    --border-bright: #334566;
+    --text: #e2e8f0;
+    --text-muted: #94a3b8;
+    --text-dim: #64748b;
+    --accent: #38bdf8;
+    --accent-soft: rgba(56, 189, 248, 0.14);
+
+    --c-strong: #ef4444;
+    --c-strong-bg: rgba(239, 68, 68, 0.16);
+    --c-weak: #f59e0b;
+    --c-weak-bg: rgba(245, 158, 11, 0.16);
+    --c-unknown: #a855f7;
+    --c-unknown-bg: rgba(168, 85, 247, 0.16);
+    --c-manual: #06b6d4;
+    --c-manual-bg: rgba(6, 182, 212, 0.16);
+    --c-pass: #10b981;
+    --c-pass-bg: rgba(16, 185, 129, 0.16);
+
+    --radius: 12px;
+    --radius-sm: 8px;
+    --font-sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Pretendard", "Noto Sans KR", "Segoe UI", Roboto, sans-serif;
+    --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 14px;
+    line-height: 1.5;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .num { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .muted { color: var(--text-muted); }
+  .dim { color: var(--text-dim); }
+  .hidden { display: none !important; }
+
+  /* Header */
+  header.topbar {
+    position: sticky;
+    top: 0;
+    z-index: 30;
+    background: rgba(11, 15, 23, 0.92);
+    backdrop-filter: blur(10px);
+    border-bottom: 1px solid var(--border);
+    padding: 12px 24px;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .brand-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: linear-gradient(135deg, #0284c7, #6366f1);
+    display: grid;
+    place-items: center;
+    font-weight: 800;
+    font-size: 16px;
+    color: #fff;
+    letter-spacing: -0.5px;
+    box-shadow: 0 4px 16px rgba(56, 189, 248, 0.25);
+  }
+  .brand h1 {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+  .brand p {
+    margin: 0;
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+  .header-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Buttons */
+  button, .btn {
+    font-family: inherit;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--text);
+    background: var(--bg-soft);
+    border: 1px solid var(--border-bright);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    cursor: pointer;
+    transition: background 0.15s, border-color 0.15s, transform 0.08s;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+  }
+  button:hover, .btn:hover { background: #24334d; border-color: #475f8a; }
+  button:active { transform: translateY(1px); }
+  button.primary {
+    background: #0284c7;
+    border-color: #0ea5e9;
+    color: #fff;
+  }
+  button.primary:hover { background: #0369a1; }
+  button.sm { padding: 4px 9px; font-size: 11.5px; }
+  button.ghost { background: transparent; border-color: var(--border); color: var(--text-muted); }
+  button.ghost:hover { color: var(--text); background: var(--bg-soft); }
+  button.active-pill {
+    background: var(--accent-soft);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  /* Layout */
+  .app-shell {
+    display: grid;
+    grid-template-columns: 360px minmax(0, 1fr);
+    gap: 20px;
+    max-width: 1680px;
+    margin: 0 auto;
+    padding: 20px 24px 48px;
+    align-items: start;
+  }
+  @media (max-width: 1140px) {
+    .app-shell {
+      grid-template-columns: 1fr;
+    }
+    aside.sidebar {
+      position: static !important;
+      max-height: none !important;
+    }
+  }
+
+  /* Sidebar */
+  aside.sidebar {
+    position: sticky;
+    top: 74px;
+    max-height: calc(100vh - 94px);
+    overflow-y: auto;
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+  }
+  aside.sidebar::-webkit-scrollbar { width: 6px; }
+  aside.sidebar::-webkit-scrollbar-thumb { background: var(--border-bright); border-radius: 3px; }
+
+  .sidebar-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .sidebar-head h2 {
+    margin: 0;
+    font-size: 14.5px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .mod-badge {
+    font-size: 11px;
+    padding: 2px 7px;
+    border-radius: 99px;
+    background: rgba(245, 158, 11, 0.2);
+    color: #fbbf24;
+    border: 1px solid rgba(245, 158, 11, 0.35);
+    font-weight: 600;
+  }
+
+  .preset-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .preset-btn {
+    justify-content: center;
+    padding: 6px 6px;
+    font-size: 11.5px;
+  }
+
+  .param-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: var(--accent);
+    margin-top: 4px;
+    padding-bottom: 4px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .param-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    background: rgba(255, 255, 255, 0.02);
+    border: 1px solid transparent;
+    transition: border-color 0.15s, background 0.15s;
+  }
+  .param-item.modified {
+    border-color: rgba(245, 158, 11, 0.4);
+    background: rgba(245, 158, 11, 0.06);
+  }
+  .param-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .param-label {
+    font-size: 12.5px;
+    font-weight: 600;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .param-key {
+    font-family: var(--font-mono);
+    font-size: 10.5px;
+    color: var(--text-dim);
+    background: var(--bg);
+    padding: 1px 5px;
+    border-radius: 4px;
+  }
+  .param-num-input {
+    width: 72px;
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    padding: 3px 6px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-align: right;
+  }
+  .param-num-input:focus {
+    outline: none;
+    border-color: var(--accent);
+  }
+  .param-slider-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  input[type="range"] {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 100%;
+    height: 5px;
+    background: var(--bg-soft);
+    border-radius: 99px;
+    outline: none;
+    cursor: pointer;
+  }
+  input[type="range"]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--accent);
+    border: 2px solid #0b0f17;
+    box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.5);
+    cursor: pointer;
+  }
+  .param-desc {
+    font-size: 11px;
+    color: var(--text-dim);
+    line-height: 1.38;
+  }
+  .param-meta {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10.5px;
+    color: var(--text-dim);
+  }
+
+  details.adv-box {
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--bg-card);
+    padding: 8px 10px;
+  }
+  details.adv-box summary {
+    cursor: pointer;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    list-style: none;
+  }
+  details.adv-box summary::-webkit-details-marker { display: none; }
+  .adv-note {
+    margin: 8px 0;
+    padding: 8px 10px;
+    font-size: 11.5px;
+    color: #cbd5e1;
+    background: rgba(56, 189, 248, 0.08);
+    border-left: 3px solid var(--accent);
+    border-radius: 4px;
+  }
+  .adv-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-top: 8px;
+  }
+  .adv-field {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+  }
+  .adv-field.full { grid-column: 1 / -1; }
+  .adv-field label {
+    font-size: 11px;
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+  .adv-field input, .adv-field select, .adv-field textarea {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    padding: 5px 8px;
+    font-family: var(--font-mono);
+    font-size: 12px;
+    width: 100%;
+  }
+
+  /* Main Workspace */
+  main.workspace {
+    display: flex;
+    flex-direction: column;
+    gap: 18px;
+    min-width: 0;
+  }
+
+  .card {
+    background: var(--bg-elev);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 18px;
+  }
+  .card-header {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .card-title {
+    margin: 0;
+    font-size: 15px;
+    font-weight: 700;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  /* Upload Zone */
+  .upload-zone {
+    border: 2px dashed var(--border-bright);
+    border-radius: var(--radius);
+    background: linear-gradient(180deg, rgba(56, 189, 248, 0.04), rgba(15, 23, 42, 0.4));
+    padding: 22px 18px;
+    text-align: center;
+    transition: border-color 0.15s, background 0.15s;
+    cursor: pointer;
+  }
+  .upload-zone.dragover {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.12);
+  }
+  .upload-zone h3 {
+    margin: 0 0 4px;
+    font-size: 15px;
+    font-weight: 700;
+  }
+  .upload-zone p {
+    margin: 0 0 12px;
+    font-size: 12.5px;
+    color: var(--text-muted);
+  }
+  .progress-wrap {
+    margin-top: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 12px;
+  }
+  .progress-bar-bg {
+    height: 7px;
+    background: var(--bg-soft);
+    border-radius: 99px;
+    overflow: hidden;
+    margin-top: 6px;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #0ea5e9, #6366f1);
+    transition: width 0.15s ease;
+  }
+  .uploaded-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 12px;
+  }
+  .track-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 5px 10px;
+    border-radius: 99px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-bright);
+    font-size: 12px;
+    cursor: pointer;
+  }
+  .track-pill.active {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+  }
+  .track-pill .del-btn {
+    background: transparent;
+    border: none;
+    color: var(--text-dim);
+    padding: 0 2px;
+    font-size: 13px;
+  }
+  .track-pill .del-btn:hover { color: var(--c-strong); background: transparent; }
+
+  /* Verdict Badges */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 3px 9px;
+    border-radius: 99px;
+    font-size: 11.5px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  .badge-lg { padding: 6px 14px; font-size: 14px; }
+  .badge-strong { background: var(--c-strong-bg); color: #fca5a5; border: 1px solid rgba(239, 68, 68, 0.45); }
+  .badge-weak   { background: var(--c-weak-bg);   color: #fcd34d; border: 1px solid rgba(245, 158, 11, 0.45); }
+  .badge-unknown{ background: var(--c-unknown-bg);color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
+  .badge-manual { background: var(--c-manual-bg); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.45); }
+  .badge-pass   { background: var(--c-pass-bg);   color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+
+  .group-chip {
+    display: inline-block;
+    padding: 2px 7px;
+    border-radius: 5px;
+    font-size: 11px;
+    font-weight: 600;
+    background: var(--bg-soft);
+    color: var(--text-muted);
+    border: 1px solid var(--border);
+  }
+
+  /* Inspector Hero */
+  .hero-top {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 14px;
+    padding-bottom: 14px;
+    border-bottom: 1px solid var(--border);
+  }
+  .hero-title-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+  }
+  .hero-name {
+    margin: 0;
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .hero-reason {
+    margin: 6px 0 0;
+    font-size: 13.5px;
+    color: #cbd5e1;
+  }
+  .meta-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 10px;
+  }
+  .meta-pill {
+    font-size: 11.5px;
+    padding: 3px 9px;
+    border-radius: 6px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+  .meta-pill b { color: var(--text); font-weight: 600; }
+
+  /* Pipeline Flow */
+  .flow-bar {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 10px;
+    margin-top: 14px;
+  }
+  @media (max-width: 720px) { .flow-bar { grid-template-columns: 1fr; } }
+  .flow-step {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    font-size: 12px;
+  }
+  .flow-step.hit {
+    border-color: var(--accent);
+    background: rgba(56, 189, 248, 0.08);
+  }
+  .flow-step.warn {
+    border-color: var(--c-manual);
+    background: var(--c-manual-bg);
+  }
+  .flow-step-head {
+    display: flex;
+    justify-content: space-between;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  /* Charts */
+  .charts-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  @media (max-width: 900px) { .charts-grid { grid-template-columns: 1fr; } }
+  .chart-panel {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .chart-panel-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    font-size: 12.5px;
+    font-weight: 700;
+  }
+  .chart-canvas-wrap {
+    position: relative;
+    width: 100%;
+  }
+  canvas.viz {
+    width: 100%;
+    display: block;
+    border-radius: 6px;
+    background: #0d131f;
+    border: 1px solid var(--border);
+  }
+  .spectrum-box {
+    margin-top: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .spectrum-controls {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 10px;
+  }
+  .spectrum-toggles {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px;
+    font-size: 11.5px;
+    color: var(--text-muted);
+  }
+  .spectrum-toggles label {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    cursor: pointer;
+  }
+  .chart-tooltip {
+    position: absolute;
+    pointer-events: none;
+    background: rgba(11, 15, 23, 0.95);
+    border: 1px solid var(--border-bright);
+    border-radius: 6px;
+    padding: 6px 9px;
+    font-size: 11.5px;
+    color: var(--text);
+    white-space: nowrap;
+    z-index: 10;
+    box-shadow: 0 8px 20px rgba(0, 0, 0, 0.45);
+  }
+
+  /* Detail Metrics Tables */
+  .metrics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+    margin-top: 16px;
+  }
+  @media (max-width: 900px) { .metrics-grid { grid-template-columns: 1fr; } }
+  .metric-box {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .metric-box h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .kv-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+  }
+  .kv-table td {
+    padding: 5px 0;
+    border-bottom: 1px solid rgba(36, 48, 71, 0.6);
+  }
+  .kv-table tr:last-child td { border-bottom: none; }
+  .kv-table td:first-child { color: var(--text-muted); }
+  .kv-table td:last-child { text-align: right; font-family: var(--font-mono); font-weight: 600; }
+
+  .pill-ok   { color: #6ee7b7; background: var(--c-pass-bg); padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+  .pill-fail { color: #94a3b8; background: var(--bg-soft); padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+  .pill-warn { color: #fca5a5; background: var(--c-strong-bg); padding: 1px 6px; border-radius: 4px; font-size: 11px; }
+
+  /* KPI Grid */
+  .kpi-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+  @media (max-width: 900px) { .kpi-grid { grid-template-columns: repeat(2, 1fr); } }
+  .kpi-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .kpi-card.alert { border-color: rgba(239, 68, 68, 0.65); background: rgba(239, 68, 68, 0.08); }
+  .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
+  .kpi-val { font-size: 22px; font-weight: 800; margin: 4px 0 2px; font-family: var(--font-mono); }
+  .kpi-sub { font-size: 11px; color: var(--text-dim); }
+
+  /* Filters & Table */
+  .table-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 12px;
+  }
+  .filter-pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    align-items: center;
+  }
+  .search-input {
+    background: var(--bg);
+    color: var(--text);
+    border: 1px solid var(--border-bright);
+    border-radius: var(--radius-sm);
+    padding: 6px 10px;
+    font-size: 12.5px;
+    min-width: 200px;
+  }
+  .table-scroll {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+  }
+  table.data-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12.5px;
+  }
+  table.data-table th {
+    background: var(--bg-card);
+    color: var(--text-muted);
+    font-weight: 700;
+    text-align: left;
+    padding: 9px 10px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+    cursor: pointer;
+    user-select: none;
+  }
+  table.data-table th:hover { color: var(--text); }
+  table.data-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid rgba(36, 48, 71, 0.55);
+    vertical-align: middle;
+  }
+  table.data-table tbody tr {
+    cursor: pointer;
+    transition: background 0.12s;
+  }
+  table.data-table tbody tr:hover { background: rgba(56, 189, 248, 0.06); }
+  table.data-table tbody tr.selected { background: rgba(56, 189, 248, 0.13); }
+  table.data-table tbody tr.changed-row { background: rgba(245, 158, 11, 0.07); }
+
+  .toast {
+    position: fixed;
+    right: 20px;
+    bottom: 20px;
+    z-index: 90;
+    background: #1e293b;
+    border: 1px solid var(--accent);
+    color: var(--text);
+    padding: 10px 14px;
+    border-radius: var(--radius-sm);
+    font-size: 12.5px;
+    box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+  }
+
+  audio {
+    height: 34px;
+    max-width: 100%;
+    margin-top: 8px;
+  }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-icon">LG</div>
+    <div>
+      <h1>스펙트럼 격자(Lattice) AI 음원 탐지 대시보드</h1>
+      <p>neural decoder upsampling 격자 분석 (`lattice.py` 2단계 파이프라인 + 30건 벤치마크 실시간 시뮬레이터)</p>
+    </div>
+  </div>
+  <div class="header-actions">
+    <label class="btn" title="lattice.py --json 또는 lattice_stats_cache.json 불러오기">
+      📂 캐시 JSON 불러오기
+      <input type="file" id="jsonImportInput" accept=".json,application/json" class="hidden">
+    </label>
+    <button id="btnExportJson" title="현재 업로드/벤치마크 통계를 lattice.py 호환 JSON으로 저장">💾 통계 JSON 내보내기</button>
+    <button id="btnCopyCli" title="현재 판정 파라미터에 대응하는 python3 lattice.py --set 명령어 복사">📋 CLI 명령어 복사</button>
+  </div>
+</header>
+
+<div class="app-shell">
+  <!-- Left Sidebar: Parameters -->
+  <aside class="sidebar">
+    <div class="sidebar-head">
+      <h2>
+        판정 파라미터 조정
+        <span id="modifiedCountBadge" class="mod-badge hidden">0개 변경</span>
+      </h2>
+      <button id="btnResetDefaults" class="sm ghost">기본값 복원</button>
+    </div>
+
+    <div class="preset-row">
+      <button class="preset-btn active-pill" data-preset="default">기본값 (균형)</button>
+      <button class="preset-btn" data-preset="sensitive">민감 (희석 AI)</button>
+      <button class="preset-btn" data-preset="conservative">보수 (오탐 최소)</button>
+    </div>
+
+    <div id="decisionParamsContainer"></div>
+
+    <details class="adv-box" id="advancedParamsBox">
+      <summary>
+        <span>⚙️ 고급 분석 파라미터 <span class="dim" style="font-weight:400;">(재측정 필요)</span></span>
+        <span class="dim">▼</span>
+      </summary>
+      <div class="adv-note">
+        <b>참고:</b> 아래 분석 파라미터는 <code>measure()</code> 단계에서 사용되므로 30건 벤치마크 캐시에는 적용되지 않습니다. 업로드한 음원에만 재분석 버튼으로 적용할 수 있습니다.
+      </div>
+      <div class="adv-grid" id="analysisParamsContainer"></div>
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <button id="btnReanalyzeUploaded" class="primary sm" style="flex:1; justify-content:center;" disabled>선택한 업로드 음원 재분석</button>
+        <button id="btnResetAnalysis" class="sm ghost">분석값 초기화</button>
+      </div>
+    </details>
+  </aside>
+
+  <!-- Right Main Workspace -->
+  <main class="workspace">
+    <!-- Upload Zone -->
+    <section class="card">
+      <div class="card-header" style="margin-bottom:10px;">
+        <h2 class="card-title">🎵 실제 음원 테스트 (로컬 브라우저 디코딩 &amp; 격자 측정)</h2>
+        <span class="dim" style="font-size:12px;">서버 전송 없이 브라우저 내 Web Audio API + Web Worker로 직접 계산</span>
+      </div>
+      <div id="dropZone" class="upload-zone" tabindex="0">
+        <h3>음원 파일을 드래그 &amp; 드롭하거나 클릭하여 업로드</h3>
+        <p>지원 포맷: MP3, M4A, WAV, FLAC, OGG, Opus, AAC, WebM (다중 업로드 가능 · 최소 약 10초 이상 권장)</p>
+        <button type="button" class="primary" id="btnPickAudio">음원 파일 선택</button>
+        <input type="file" id="audioFileInput" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg,.opus,.aac,.webm" multiple class="hidden">
+        <div id="progressWrap" class="progress-wrap hidden">
+          <div style="display:flex; justify-content:space-between; font-size:12px;">
+            <span id="progressLabel">오디오 디코딩 중...</span>
+            <span id="progressPct" class="num">0%</span>
+          </div>
+          <div class="progress-bar-bg">
+            <div id="progressFill" class="progress-bar-fill"></div>
+          </div>
+        </div>
+      </div>
+      <div id="uploadedError" class="hidden" style="margin-top:10px; padding:10px 12px; border-radius:8px; background:var(--c-strong-bg); border:1px solid rgba(239,68,68,0.45); color:#fecaca; font-size:12.5px;"></div>
+      <div id="uploadedPills" class="uploaded-pills hidden"></div>
+    </section>
+
+    <!-- Active Track Inspector -->
+    <section class="card" id="inspectorCard">
+      <div class="hero-top">
+        <div style="min-width:0; flex:1;">
+          <div class="hero-title-row">
+            <span id="heroBadge" class="badge badge-lg badge-strong">강한 의심</span>
+            <h2 id="heroName" class="hero-name">-</h2>
+            <span id="heroGroup" class="group-chip">-</span>
+          </div>
+          <p id="heroReason" class="hero-reason">-</p>
+          <div class="meta-pills" id="heroMetaPills"></div>
+          <audio id="heroAudio" controls class="hidden"></audio>
+        </div>
+        <div style="text-align:right; font-size:12px; color:var(--text-muted);" id="heroSourceTag"></div>
+      </div>
+
+      <!-- 3-step pipeline flow -->
+      <div class="flow-bar" id="flowBar"></div>
+
+      <!-- Residual Spectrum (only when uploaded audio has visual data) -->
+      <div class="spectrum-box hidden" id="spectrumBox">
+        <div class="spectrum-controls">
+          <div>
+            <b style="font-size:13px;">잔차 스펙트럼 &amp; 검출 격자 오버레이</b>
+            <span class="dim" style="font-size:11.5px; margin-left:6px;">로그 파워 − 포락선 (dB) · 마우스를 올리면 주파수/배수 확인</span>
+          </div>
+          <div class="spectrum-toggles">
+            <label><input type="checkbox" id="chkShowCatGrid" checked> <span style="color:#f59e0b;">1단계 카탈로그 격자</span></label>
+            <label><input type="checkbox" id="chkShowScanGrid" checked> <span style="color:#a855f7;">2단계 탐지 격자</span></label>
+            <label><input type="checkbox" id="chkShowLines" checked> <span style="color:#38bdf8;">지속 라인</span></label>
+            <div style="display:inline-flex; gap:4px; margin-left:4px;">
+              <button class="sm active-pill" data-zoom="full">전체</button>
+              <button class="sm" data-zoom="low">저역 0~3kHz</button>
+              <button class="sm" data-zoom="mid">중역 3~10kHz</button>
+              <button class="sm" data-zoom="high">고역 10kHz+</button>
+            </div>
+          </div>
+        </div>
+        <div class="chart-canvas-wrap">
+          <canvas id="spectrumCanvas" class="viz" height="230"></canvas>
+          <div id="spectrumTooltip" class="chart-tooltip hidden"></div>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="charts-grid">
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <span>1단계 구간별 격자 일관성 (<code>seg_z</code>)</span>
+            <span id="segChartSummary" class="num muted" style="font-size:11.5px;"></span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="segZCanvas" class="viz" height="210"></canvas>
+          </div>
+        </div>
+        <div class="chart-panel">
+          <div class="chart-panel-head">
+            <span>30건 벤치마크 분포 비교 (<code>seg_q25</code> vs <code>seg_med</code>)</span>
+            <span class="dim" style="font-size:11px;">점 클릭 시 해당 곡 검사</span>
+          </div>
+          <div class="chart-canvas-wrap">
+            <canvas id="scatterCanvas" class="viz" height="210"></canvas>
+            <div id="scatterTooltip" class="chart-tooltip hidden"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Stage 1 & Stage 2 Numerical Breakdown -->
+      <div class="metrics-grid">
+        <div class="metric-box">
+          <h4>
+            <span>1단계: 카탈로그 격자 검정</span>
+            <span id="s1StageStatus" class="pill-ok">-</span>
+          </h4>
+          <table class="kv-table" id="s1Table"></table>
+        </div>
+        <div class="metric-box">
+          <h4>
+            <span>2단계: 미지 격자 스캔 &amp; 드론 검사</span>
+            <span id="s2StageStatus" class="pill-fail">-</span>
+          </h4>
+          <table class="kv-table" id="s2Table"></table>
+        </div>
+      </div>
+    </section>
+
+    <!-- 30-Sample Benchmark & Simulation -->
+    <section class="card">
+      <div class="card-header">
+        <div>
+          <h2 class="card-title">📊 검증 통계 30건 실시간 시뮬레이션</h2>
+          <span class="dim" style="font-size:12px;">왼쪽 판정 파라미터를 조정하면 30건 전체의 재판정 결과와 민감도/오탐률 지표가 즉시 반영됩니다.</span>
+        </div>
+        <span id="changedSummaryText" class="num" style="font-size:12px; color:#fbbf24;"></span>
+      </div>
+
+      <div class="kpi-grid" id="kpiGrid"></div>
+
+      <div class="table-toolbar">
+        <div class="filter-pills" id="groupFilterPills">
+          <button class="sm active-pill" data-gfilter="ALL">전체 (30)</button>
+          <button class="sm" data-gfilter="AI">실제 AI (11)</button>
+          <button class="sm" data-gfilter="HUMAN">사람 (9)</button>
+          <button class="sm" data-gfilter="INJECT">합성 주입 (8)</button>
+          <button class="sm" data-gfilter="DRONE">드론 (2)</button>
+          <button class="sm" data-gfilter="UPLOADED">업로드 (0)</button>
+        </div>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; align-items:center;">
+          <label style="font-size:12px; color:var(--text-muted); display:inline-flex; align-items:center; gap:5px; cursor:pointer;">
+            <input type="checkbox" id="chkChangedOnly"> 판정 변경됨만 보기
+          </label>
+          <input type="search" id="tableSearch" class="search-input" placeholder="곡명 또는 그룹 검색...">
+        </div>
+      </div>
+
+      <div class="table-scroll">
+        <table class="data-table">
+          <thead>
+            <tr>
+              <th data-sort="name">곡명</th>
+              <th data-sort="group">그룹</th>
+              <th data-sort="grade">현재 판정</th>
+              <th data-sort="defaultGrade">기본 판정</th>
+              <th data-sort="n_seg">일관 구간</th>
+              <th data-sort="seg_q25">하위25% z</th>
+              <th data-sort="seg_med">중앙값 z</th>
+              <th data-sort="speed">배속</th>
+              <th data-sort="score">2단계 점수</th>
+              <th data-sort="lowband_cov">저역 충전</th>
+              <th data-sort="bw">대역폭</th>
+            </tr>
+          </thead>
+          <tbody id="benchmarkTbody"></tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+</div>
+
+<div id="toast" class="toast hidden"></div>
+
+<script id="embedded-cache" type="application/json">[{"path": "/mnt/user-data/uploads/9a71e8e5-__________.m4a", "sr": 48000, "bw": 20500, "duration": 259.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.000073483910883, "z": 7.557271957397461, "seg_z": [5.0, 7.12, 7.1, 7.55, 6.67, 6.45, 6.32, 7.59], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.231, "lowband_pts": 13}], "scan": {"n_lines": 109, "best": {"D": 100.02, "matched": 73, "lattice_pts": 172, "chance": 9.58, "score": 34.14}, "score": 34.14, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno", "name": "아배 오시는 고갯길"}, {"path": "/mnt/user-data/uploads/994b07c3-Bamboo_Flute_at_Dusk.m4a", "sr": 48000, "bw": 20000, "duration": 172.3, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9999365482233543, "z": 9.839859962463379, "seg_z": [7.89, 7.12, 9.41, 7.7, 13.17, 9.35, 8.16, 9.27], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.643, "lowband_pts": 14}], "scan": {"n_lines": 65, "best": {"D": 100.02, "matched": 46, "lattice_pts": 167, "chance": 5.71, "score": 21.39}, "score": 21.39, "lowband_cov": 0.444, "lowband_pts": 27}, "group": "Suno", "name": "Bamboo Flute"}, {"path": "/mnt/user-data/uploads/99057a2a-Kitchen_Jamboree.mp3", "sr": 48000, "bw": 18250, "duration": 175.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9997644280988808, "z": 5.792158126831055, "seg_z": [5.22, 4.08, 4.9, 5.27, 5.52, 5.63, 5.71, 5.43], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.429, "lowband_pts": 14}], "scan": {"n_lines": 39, "best": {"D": 199.94, "matched": 20, "lattice_pts": 74, "chance": 1.71, "score": 10.49}, "score": 10.49, "lowband_cov": 0.429, "lowband_pts": 14}, "group": "Suno", "name": "Kitchen Jamboree"}, {"path": "/mnt/user-data/uploads/3dab9563-Annen-Polka__Op._117.mp3", "sr": 44100, "bw": 16000, "duration": 188.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.085672444143111, "z": -1.979133129119873, "seg_z": [-0.32, -0.02, 0.75, 0.16, -3.84, -0.32, -1.0, -2.34], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.083, "lowband_pts": 12}], "scan": {"n_lines": 74, "best": {"D": 111.45, "matched": 14, "lattice_pts": 114, "chance": 5.36, "score": -1.03}, "score": -1.03, "lowband_cov": 0.375, "lowband_pts": 24}, "group": "Human", "name": "Annen-Polka"}, {"path": "/mnt/user-data/uploads/644d3250-Kreisler__Liebesfreud__-____Kyung-Wha_Chung.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.059147095911681, "z": -0.7595369219779968, "seg_z": [-1.67, 0.87, -0.36, -1.0, -0.61, -0.96, 0.68, -0.33], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.154, "lowband_pts": 13}], "scan": {"n_lines": 6, "best": null, "score": 0.0}, "group": "Human", "name": "Liebesfreud"}, {"path": "/mnt/user-data/uploads/e755ea7e-trusted.mp3", "sr": 44100, "bw": 15750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0373264349779776, "z": 3.2437174320220947, "seg_z": [0.92, 0.62, 2.89, 1.1, 1.95, 4.06, 3.56, 2.21], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.769, "lowband_pts": 13}], "scan": {"n_lines": 62, "best": {"D": 622.41, "matched": 6, "lattice_pts": 20, "chance": 0.8, "score": -0.17}, "score": -0.17, "lowband_cov": 1.0, "lowband_pts": 4}, "group": "Human", "name": "trusted"}, {"path": "/home/claude/test/kreisler_opus.ogg", "sr": 48000, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0577195843446723, "z": -0.44973742961883545, "seg_z": [-2.83, 0.36, 1.62, -0.06, 0.41, -0.68, 0.68, -1.95], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.154, "lowband_pts": 13}], "scan": {"n_lines": 9, "best": null, "score": 0.0}, "group": "Human-codec", "name": "Liebesfreud→Opus"}, {"path": "/home/claude/test/annen_opus.ogg", "sr": 48000, "bw": 16000, "duration": 188.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9968476313694424, "z": 0.08055032789707184, "seg_z": [-1.76, -0.96, -0.21, 0.55, -0.69, 0.53, 1.07, -0.58], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.357, "lowband_pts": 14}], "scan": {"n_lines": 51, "best": {"D": 222.92, "matched": 9, "lattice_pts": 57, "chance": 2.01, "score": -0.26}, "score": -0.26, "lowband_cov": 0.583, "lowband_pts": 12}, "group": "Human-codec", "name": "Annen→Opus"}, {"path": "/home/claude/test/kreisler_mp3_48k.mp3", "sr": 48000, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0343958586165152, "z": -0.7444713711738586, "seg_z": [-1.33, -2.47, -0.28, 0.14, 0.39, -0.55, -0.52, -0.4], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 13}], "scan": {"n_lines": 11, "best": null, "score": 0.0}, "group": "Human-codec", "name": "Liebesfreud→MP3 48k"}, {"path": "/home/claude/test/abae_pitch+2pct.ogg", "sr": 48000, "bw": 20500, "duration": 254.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0198706296410793, "z": 8.365875244140625, "seg_z": [5.21, 6.77, 7.0, 7.75, 8.03, 6.81, 6.53, 8.8], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.231, "lowband_pts": 13}], "scan": {"n_lines": 84, "best": {"D": 101.98, "matched": 55, "lattice_pts": 169, "chance": 7.24, "score": 24.93}, "score": 24.93, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno-mod", "name": "아배 피치 +2%"}, {"path": "/home/claude/test/abae_speed-5pct.mp3", "sr": 48000, "bw": 19000, "duration": 273.5, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9499378551136382, "z": 3.927093029022217, "seg_z": [3.31, 3.79, 3.84, 3.98, 3.83, 3.64, 3.67, 3.96], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.214, "lowband_pts": 14}], "scan": {"n_lines": 85, "best": {"D": 190.03, "matched": 41, "lattice_pts": 83, "chance": 3.93, "score": 22.87}, "score": 22.87, "lowband_cov": 0.214, "lowband_pts": 14}, "group": "Suno-mod", "name": "아배 배속 -5%"}, {"path": "/home/claude/test/bamboo_speed+7pct.mp3", "sr": 48000, "bw": 18750, "duration": 161.1, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.06982660060976, "z": 9.263731002807617, "seg_z": [8.84, 7.49, 9.43, 7.29, 8.53, 7.1, 8.15, 7.51], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.692, "lowband_pts": 13}], "scan": {"n_lines": 54, "best": {"D": 214.06, "matched": 25, "lattice_pts": 72, "chance": 2.22, "score": 13.54}, "score": 13.54, "lowband_cov": 0.692, "lowband_pts": 13}, "group": "Suno-mod", "name": "Bamboo 배속 +7%"}, {"path": "/home/claude/test/kitchen_tempo+6pct.mp3", "sr": 48000, "bw": 18250, "duration": 165.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9998868384401064, "z": 4.626177787780762, "seg_z": [3.76, 3.6, 3.72, 4.38, 4.02, 4.78, 4.97, 4.98], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.214, "lowband_pts": 14}], "scan": {"n_lines": 16, "best": {"D": 100.02, "matched": 12, "lattice_pts": 150, "chance": 1.41, "score": 3.54}, "score": 3.54, "lowband_cov": 0.148, "lowband_pts": 27}, "group": "Suno-mod", "name": "Kitchen 템포 +6%"}, {"path": "/home/claude/test/abae_aac160.m4a", "sr": 48000, "bw": 18250, "duration": 259.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9998868384401064, "z": 7.06030797958374, "seg_z": [4.46, 6.53, 5.94, 7.48, 6.67, 5.9, 6.1, 7.61], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.286, "lowband_pts": 14}], "scan": {"n_lines": 81, "best": {"D": 100.02, "matched": 55, "lattice_pts": 150, "chance": 7.12, "score": 25.33}, "score": 25.33, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno-mod", "name": "아배 AAC 160k"}, {"path": "/home/claude/test/kitchen_44k_128k.mp3", "sr": 44100, "bw": 16750, "duration": 175.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.999771053233028, "z": 7.228071689605713, "seg_z": [5.52, 4.66, 6.39, 5.97, 6.45, 7.12, 6.77, 7.65], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.357, "lowband_pts": 14}], "scan": {"n_lines": 31, "best": {"D": 100.02, "matched": 21, "lattice_pts": 135, "chance": 2.5, "score": 8.46}, "score": 8.46, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno-mod", "name": "Kitchen 44.1k MP3 128k"}, {"path": "/home/claude/test/kreisler+encodec-30dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.999826257205685, "z": 4.010965347290039, "seg_z": [3.69, 3.91, 4.28, 4.09, 4.12, 3.92, 3.88, 3.7], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.143, "lowband_pts": 14}], "scan": {"n_lines": 25, "best": {"D": 600.13, "matched": 20, "lattice_pts": 21, "chance": 0.34, "score": 24.09}, "score": 24.09, "lowband_cov": 0.0, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + encodec -30dB"}, {"path": "/home/claude/test/kreisler+encodec-40dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.999826257205685, "z": 3.454694986343384, "seg_z": [3.15, 3.32, 3.84, 3.58, 3.68, 3.35, 3.49, 3.08], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.143, "lowband_pts": 14}], "scan": {"n_lines": 20, "best": {"D": 600.01, "matched": 14, "lattice_pts": 21, "chance": 0.27, "score": 15.14}, "score": 15.14, "lowband_cov": 0.0, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + encodec -40dB"}, {"path": "/home/claude/test/kreisler+dac-30dB.mp3", "sr": 44100, "bw": 20250, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9841899671052389, "z": 1.440231442451477, "seg_z": [1.81, 1.57, 1.71, 1.36, 1.19, 1.46, 1.4, 1.57], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.5, "lowband_pts": 14}], "scan": {"n_lines": 29, "best": {"D": 689.19, "matched": 24, "lattice_pts": 24, "chance": 0.34, "score": 31.18}, "score": 31.18, "lowband_cov": 0.75, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + dac -30dB"}, {"path": "/home/claude/test/kreisler+dac-40dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9845387282880604, "z": 1.6915779113769531, "seg_z": [2.27, 1.97, 1.46, 1.69, 1.2, 1.33, 1.77, 1.92], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.429, "lowband_pts": 14}], "scan": {"n_lines": 23, "best": {"D": 689.23, "matched": 18, "lattice_pts": 18, "chance": 0.27, "score": 22.27}, "score": 22.27, "lowband_cov": 0.25, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + dac -40dB"}, {"path": "/home/claude/test/trusted+encodec-30dB.mp3", "sr": 44100, "bw": 17250, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9999245432625533, "z": 5.254993915557861, "seg_z": [4.32, 3.97, 4.64, 4.64, 5.06, 5.08, 5.02, 4.85], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.143, "lowband_pts": 14}], "scan": {"n_lines": 70, "best": {"D": 599.98, "matched": 16, "lattice_pts": 23, "chance": 0.94, "score": 10.19}, "score": 10.19, "lowband_cov": 0.0, "lowband_pts": 5}, "group": "Inject", "name": "trusted + encodec -30dB"}, {"path": "/home/claude/test/trusted+encodec-40dB.mp3", "sr": 44100, "bw": 15750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0373264349779776, "z": 2.6771883964538574, "seg_z": [-1.55, -0.93, 2.34, 0.71, 2.02, 4.26, 3.31, 1.83], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.769, "lowband_pts": 13}], "scan": {"n_lines": 65, "best": {"D": 622.41, "matched": 7, "lattice_pts": 20, "chance": 0.84, "score": 0.65}, "score": 0.65, "lowband_cov": 1.0, "lowband_pts": 4}, "group": "Inject", "name": "trusted + encodec -40dB"}, {"path": "/home/claude/test/trusted+dac-30dB.mp3", "sr": 44100, "bw": 20000, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9845410497055888, "z": 2.563720464706421, "seg_z": [1.75, 0.94, 2.4, 0.59, 0.38, 2.34, 2.98, 2.79], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 14}], "scan": {"n_lines": 63, "best": {"D": 689.19, "matched": 15, "lattice_pts": 24, "chance": 0.74, "score": 10.4}, "score": 10.4, "lowband_cov": 0.25, "lowband_pts": 4}, "group": "Inject", "name": "trusted + dac -30dB"}, {"path": "/home/claude/test/trusted+dac-40dB.mp3", "sr": 44100, "bw": 18750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9843602622427466, "z": 1.277117133140564, "seg_z": [2.0, 1.46, 1.18, -0.3, -0.9, 0.17, 2.89, 1.12], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 14}], "scan": {"n_lines": 64, "best": {"D": 689.22, "matched": 7, "lattice_pts": 22, "chance": 0.75, "score": 0.89}, "score": 0.89, "lowband_cov": 0.25, "lowband_pts": 4}, "group": "Inject", "name": "trusted + dac -40dB"}, {"path": "/home/claude/test/kreisler+drone-20dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0999138396920132, "z": 3.4304823875427246, "seg_z": [3.47, 3.48, 3.44, 3.43, 3.48, 3.38, 3.43, 3.48], "name": "Suno (2026-11~12 samples)", "lowband_cov": 1.0, "lowband_pts": 12}], "scan": {"n_lines": 34, "best": {"D": 220.09, "matched": 27, "lattice_pts": 57, "chance": 1.25, "score": 22.07}, "score": 22.07, "lowband_cov": 1.0, "lowband_pts": 12}, "group": "Drone", "name": "kreisler + drone -20dB"}, {"path": "/home/claude/test/trusted+drone-20dB.mp3", "sr": 44100, "bw": 15750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0999138396920132, "z": 4.989520072937012, "seg_z": [3.88, 3.88, 4.24, 5.02, 2.52, 3.79, 4.47, 1.15], "name": "Suno (2026-11~12 samples)", "lowband_cov": 1.0, "lowband_pts": 12}], "scan": {"n_lines": 83, "best": {"D": 220.02, "matched": 26, "lattice_pts": 57, "chance": 3.05, "score": 11.41}, "score": 11.41, "lowband_cov": 1.0, "lowband_pts": 12}, "group": "Drone", "name": "trusted + drone -20dB"}, {"path": "/mnt/user-data/uploads/50af8348-_____.mp3", "sr": 44100, "bw": 15000, "duration": 204.3, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0006622314453124, "z": 3.5980775356292725, "seg_z": [2.73, 2.76, 2.86, 3.04, 3.27, 1.8, 3.11, 3.99], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.154, "lowband_pts": 13}], "scan": {"n_lines": 9, "best": null, "score": 0.0}, "group": "Suno-mastered", "name": "꿈꾸던어른"}, {"path": "/mnt/user-data/uploads/2021e2e7-______-___________Official_MV.mp3", "sr": 44100, "bw": 16000, "duration": 162.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.924944912855792, "z": 0.5682353377342224, "seg_z": [2.22, -0.27, 1.64, 1.67, 0.82, 1.91, -1.32, 0.01], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.467, "lowband_pts": 15}], "scan": {"n_lines": 93, "best": {"D": 242.43, "matched": 11, "lattice_pts": 52, "chance": 3.1, "score": -0.48}, "score": -0.48, "lowband_cov": 0.0, "lowband_pts": 11}, "group": "Human", "name": "국악딴따라"}, {"path": "/mnt/user-data/uploads/80438ca6-____________KageBow_-_Pioneer.mp3", "sr": 44100, "bw": 16000, "duration": 147.3, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9999082334481976, "z": 3.3806042671203613, "seg_z": [2.09, 2.6, 2.11, 3.38, 3.46, 3.25, 3.59, 3.81], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.071, "lowband_pts": 14}], "scan": {"n_lines": 3, "best": null, "score": 0.0}, "group": "Suno-diluted", "name": "KageBow - Pioneer"}, {"path": "/mnt/user-data/uploads/58ed1a9d-Daft_Punk_-_Around_The_World_Official_Music_Video_Remastered.mp3", "sr": 44100, "bw": 16500, "duration": 241.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9945816040038782, "z": 0.29540714621543884, "seg_z": [0.04, 0.61, -0.27, -1.25, 0.63, 0.1, -0.88, 0.3], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.357, "lowband_pts": 14}], "scan": {"n_lines": 22, "best": {"D": 344.47, "matched": 5, "lattice_pts": 39, "chance": 0.52, "score": -0.21}, "score": -0.21, "lowband_cov": 0.0, "lowband_pts": 8}, "group": "Human", "name": "Daft Punk"}, {"path": "/mnt/user-data/uploads/6a352440-Jeff_Mills_-_The_Bells.mp3", "sr": 44100, "bw": 13500, "duration": 289.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9501625754616511, "z": 0.5419424176216125, "seg_z": [0.38, 0.63, 1.06, -0.15, 0.08, -0.82, 0.0, -0.17], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 14}], "scan": {"n_lines": 133, "best": {"D": 291.76, "matched": 11, "lattice_pts": 35, "chance": 3.68, "score": -1.0}, "score": -1.0, "lowband_cov": 0.0, "lowband_pts": 9}, "group": "Human", "name": "Jeff Mills"}]</script>
+
+<script id="lattice-engine-src">
+// === LATTICE_ENGINE_START ===
+const DEFAULT_PARAMS = {
+  // [분석]
+  NFFT: 16384,
+  HOP: 8192,
+  QUIET_PCT: 30,
+  ENV_BINS: 41,
+  NSEG: 8,
+  F_LO: 3000.0,
+  BW_DROP_DB: 40.0,
+  CATALOG: { "Suno (2026-11~12 samples)": 200.0 },
+  SPEED_MIN: 0.90,
+  SPEED_MAX: 1.10,
+  LINE_DB: 2.0,
+  MIN_SEG_FRAC: 0.625,
+  D_MIN: 100.0,
+  D_MAX: 6000.0,
+  TOL_BINS: 1.5,
+  MIN_MATCH: 5,
+  DRONE_BAND: [300.0, 3000.0],
+  // [판정]
+  SEG_Z: 2.0,
+  SEG_MIN: 6,
+  SEG_Q25: 2.0,
+  STRONG_MED: 3.5,
+  SPEED_EDGE: 0.005,
+  SCORE_FLAG: 2.0,
+  DRONE_COV: 0.9,
+  DRONE_MIN_PTS: 8
+};
+
+const DECISION_KEYS = new Set([
+  "SEG_Z", "SEG_MIN", "SEG_Q25", "STRONG_MED",
+  "SPEED_EDGE", "SCORE_FLAG", "DRONE_COV", "DRONE_MIN_PTS"
+]);
+
+function makeParams(overrides) {
+  const P = JSON.parse(JSON.stringify(DEFAULT_PARAMS));
+  if (overrides) {
+    for (const k of Object.keys(overrides)) {
+      if (!(k in DEFAULT_PARAMS)) throw new Error("알 수 없는 파라미터: " + k);
+      P[k] = overrides[k];
+    }
+  }
+  return P;
+}
+
+function percentile(arr, p) {
+  const n = arr.length;
+  if (n === 0) return 0;
+  const s = Float64Array.from(arr).sort();
+  const idx = (n - 1) * (p / 100.0);
+  const lo = Math.floor(idx);
+  const hi = Math.min(lo + 1, n - 1);
+  const frac = idx - lo;
+  return s[lo] + frac * (s[hi] - s[lo]);
+}
+
+function roundN(x, digits) {
+  const f = Math.pow(10, digits);
+  return Math.round((x + Number.EPSILON) * f) / f;
+}
+
+function logGamma(z) {
+  const p = [
+    676.5203681218851, -1259.1392167224028, 771.32342877765313,
+    -176.61502916214059, 12.507343278686905, -0.13857109526572012,
+    9.9843695780195716e-6, 1.5056327351493116e-7
+  ];
+  if (z < 0.5) {
+    return Math.log(Math.PI / Math.sin(Math.PI * z)) - logGamma(1 - z);
+  }
+  z -= 1;
+  let x = 0.99999999999980993;
+  for (let i = 0; i < p.length; i++) x += p[i] / (z + i + 1);
+  const t = z + p.length - 0.5;
+  return 0.5 * Math.log(2 * Math.PI) + (z + 0.5) * Math.log(t) - t + Math.log(x);
+}
+
+// Returns log10(poisson.sf(m - 1, lam)) = log10(P(m, lam)), where P(a,x) is regularized lower incomplete gamma.
+function poissonSfLog10(m, lam) {
+  if (m <= 0) return 0.0;
+  if (lam <= 0) return -300.0;
+  if (lam < m + 1) {
+    // Series expansion in log-space (never underflows even down to 1e-300)
+    let ap = m;
+    let term = 1.0;
+    let sum = 1.0;
+    for (let i = 0; i < 400; i++) {
+      ap += 1.0;
+      term *= lam / ap;
+      sum += term;
+      if (Math.abs(term) < Math.abs(sum) * 1e-15) break;
+    }
+    const logP = -lam + m * Math.log(lam) - logGamma(m + 1) + Math.log(sum);
+    return logP / Math.LN10;
+  } else {
+    // Upper incomplete gamma Q(m, lam) via modified Lentz continued fraction
+    const FPMIN = 1e-300;
+    let b = lam + 1.0 - m;
+    let c = 1.0 / FPMIN;
+    let d = 1.0 / (Math.abs(b) < FPMIN ? FPMIN : b);
+    let h = d;
+    for (let i = 1; i <= 400; i++) {
+      const an = -i * (i - m);
+      b += 2.0;
+      d = an * d + b;
+      if (Math.abs(d) < FPMIN) d = FPMIN;
+      c = b + an / c;
+      if (Math.abs(c) < FPMIN) c = FPMIN;
+      d = 1.0 / d;
+      const del = d * c;
+      h *= del;
+      if (Math.abs(del - 1.0) < 1e-15) break;
+    }
+    const logQ = -lam + m * Math.log(lam) - logGamma(m) + Math.log(h);
+    const Q = Math.min(1.0, Math.max(0.0, Math.exp(logQ)));
+    const P = Math.max(1.0 - Q, 1e-300);
+    return Math.log10(P);
+  }
+}
+
+// Radix-2 Cooley-Tukey FFT (N must be a power of 2)
+function createFFT(N) {
+  const bits = Math.round(Math.log2(N));
+  if ((1 << bits) !== N) throw new Error("NFFT는 2의 거듭제곱이어야 합니다: " + N);
+  const bitRev = new Int32Array(N);
+  for (let i = 0; i < N; i++) {
+    let r = 0, v = i;
+    for (let b = 0; b < bits; b++) {
+      r = (r << 1) | (v & 1);
+      v >>= 1;
+    }
+    bitRev[i] = r;
+  }
+  const cosT = new Float64Array(N >> 1);
+  const sinT = new Float64Array(N >> 1);
+  for (let i = 0; i < (N >> 1); i++) {
+    const ang = -2.0 * Math.PI * i / N;
+    cosT[i] = Math.cos(ang);
+    sinT[i] = Math.sin(ang);
+  }
+  const re = new Float64Array(N);
+  const im = new Float64Array(N);
+
+  return function rfftPower(frame, windowArr, outPower) {
+    for (let i = 0; i < N; i++) {
+      const r = bitRev[i];
+      re[r] = frame[i] * windowArr[i];
+      im[r] = 0.0;
+    }
+    for (let size = 2; size <= N; size <<= 1) {
+      const half = size >> 1;
+      const step = N / size;
+      for (let start = 0; start < N; start += size) {
+        let tw = 0;
+        for (let k = 0; k < half; k++) {
+          const i1 = start + k;
+          const i2 = i1 + half;
+          const c = cosT[tw];
+          const s = sinT[tw];
+          const tr = c * re[i2] - s * im[i2];
+          const ti = c * im[i2] + s * re[i2];
+          re[i2] = re[i1] - tr;
+          im[i2] = im[i1] - ti;
+          re[i1] += tr;
+          im[i1] += ti;
+          tw += step;
+        }
+      }
+    }
+    const nbins = (N >> 1) + 1;
+    for (let k = 0; k < nbins; k++) {
+      outPower[k] = re[k] * re[k] + im[k] * im[k];
+    }
+  };
+}
+
+// Fast sliding-window 1D median filter matching scipy.ndimage.median_filter(..., mode="nearest")
+function medianFilter1DNearest(row, k, out) {
+  const n = row.length;
+  if (k <= 1) {
+    out.set(row);
+    return;
+  }
+  const left = Math.floor(k / 2);
+  const right = k - 1 - left;
+  const win = new Float64Array(k);
+  const clamp = (idx) => (idx < 0 ? 0 : idx >= n ? n - 1 : idx);
+
+  for (let j = -left, w = 0; j <= right; j++, w++) {
+    win[w] = row[clamp(j)];
+  }
+  win.sort();
+
+  const odd = (k & 1) === 1;
+  const mid = k >> 1;
+  out[0] = odd ? win[mid] : 0.5 * (win[mid - 1] + win[mid]);
+
+  for (let i = 1; i < n; i++) {
+    const oldVal = row[clamp(i - 1 - left)];
+    const newVal = row[clamp(i + right)];
+    if (oldVal !== newVal) {
+      // Binary search for oldVal
+      let lo = 0, hi = k - 1;
+      while (lo <= hi) {
+        const m = (lo + hi) >> 1;
+        if (win[m] < oldVal) lo = m + 1;
+        else if (win[m] > oldVal) hi = m - 1;
+        else { lo = m; break; }
+      }
+      const remIdx = lo;
+      // Remove remIdx
+      if (remIdx < k - 1) win.copyWithin(remIdx, remIdx + 1, k);
+      // Binary search insertion position for newVal in win[0..k-2]
+      let insLo = 0, insHi = k - 1;
+      while (insLo < insHi) {
+        const m = (insLo + insHi) >> 1;
+        if (win[m] < newVal) insLo = m + 1;
+        else insHi = m;
+      }
+      if (insLo < k - 1) win.copyWithin(insLo + 1, insLo, k - 1);
+      win[insLo] = newVal;
+    }
+    out[i] = odd ? win[mid] : 0.5 * (win[mid - 1] + win[mid]);
+  }
+}
+
+function fastMedian(buf, len) {
+  const s = buf.subarray(0, len).slice().sort();
+  const mid = len >> 1;
+  return (len & 1) ? s[mid] : 0.5 * (s[mid - 1] + s[mid]);
+}
+
+function computeBandwidth(nbins, df, SMean, P) {
+  const refVals = [];
+  for (let k = 0; k < nbins; k++) {
+    const f = k * df;
+    if (f > 1000.0 && f < 4000.0) refVals.push(SMean[k]);
+  }
+  const refMed = refVals.length ? fastMedian(Float64Array.from(refVals), refVals.length) : 0;
+  const ref = 10.0 * Math.log10(refMed + 1e-20);
+  const fLast = (nbins - 1) * df;
+  let edge = 4000.0;
+  for (let b = 4000.0; b < fLast - 250.0; b += 250.0) {
+    let sum = 0.0, cnt = 0;
+    const kStart = Math.max(0, Math.ceil(b / df));
+    const kEnd = Math.min(nbins - 1, Math.floor((b + 250.0 - 1e-9) / df));
+    for (let k = kStart; k <= kEnd; k++) {
+      const f = k * df;
+      if (f >= b && f < b + 250.0) {
+        sum += SMean[k];
+        cnt++;
+      }
+    }
+    const mean = cnt > 0 ? sum / cnt : 0.0;
+    const lvl = 10.0 * Math.log10(mean + 1e-20);
+    if (lvl < ref - P.BW_DROP_DB) break;
+    edge = b + 250.0;
+  }
+  return edge;
+}
+
+function catalogTest(nbins, df, med, M, nseg, bw, base, P) {
+  const lo = P.F_LO;
+  const hi = bw - 300.0;
+  if (hi <= lo + df * 2) {
+    return {
+      base,
+      speed: 1.0,
+      z: 0.0,
+      seg_z: new Array(nseg).fill(0.0)
+    };
+  }
+
+  // Precompute ±1 bin max for med and M
+  const pmed = new Float32Array(nbins);
+  const pM = [];
+  for (let g = 0; g < nseg; g++) pM.push(new Float32Array(nbins));
+  for (let i = 1; i < nbins - 1; i++) {
+    pmed[i] = Math.max(med[i], med[i - 1], med[i + 1]);
+    for (let g = 0; g < nseg; g++) {
+      const row = M[g];
+      pM[g][i] = Math.max(row[i], row[i - 1], row[i + 1]);
+    }
+  }
+
+  const speedStep = (0.75 * df) / hi;
+  const speeds = [];
+  for (let s = P.SPEED_MIN; s < P.SPEED_MAX - 1e-12; s += speedStep) {
+    speeds.push(s);
+  }
+  if (speeds.length === 0) speeds.push(1.0);
+
+  const maxK = Math.ceil((hi + base) / (base * P.SPEED_MIN)) + 4;
+  const idxBuf = new Int32Array(maxK);
+
+  function fillIdx(s, o) {
+    const D = base * s;
+    const kStart = Math.ceil((lo - o) / D);
+    const kEnd = Math.floor((hi - o) / D);
+    let cnt = 0;
+    for (let k = kStart; k <= kEnd; k++) {
+      const idx = Math.round((k * D + o) / df);
+      if (idx >= 1 && idx < nbins - 1) {
+        idxBuf[cnt++] = idx;
+      }
+    }
+    return cnt;
+  }
+
+  function searched(o) {
+    let bestVal = -Infinity;
+    let bestSpeed = speeds[0];
+    for (let si = 0; si < speeds.length; si++) {
+      const s = speeds[si];
+      const cnt = fillIdx(s, o);
+      if (cnt === 0) continue;
+      let sum = 0.0;
+      for (let j = 0; j < cnt; j++) sum += pmed[idxBuf[j]];
+      const mean = sum / cnt;
+      if (mean > bestVal) {
+        bestVal = mean;
+        bestSpeed = s;
+      }
+    }
+    const cntBest = fillIdx(bestSpeed, o);
+    const segMeans = new Float64Array(nseg);
+    if (cntBest > 0) {
+      for (let g = 0; g < nseg; g++) {
+        const row = pM[g];
+        let sum = 0.0;
+        for (let j = 0; j < cntBest; j++) sum += row[idxBuf[j]];
+        segMeans[g] = sum / cntBest;
+      }
+    }
+    return { val: bestVal, speed: bestSpeed, segMeans };
+  }
+
+  const obsRes = searched(0.0);
+  const oStep = df / 2.0;
+  const nullVals = [];
+  const segNullSums = new Float64Array(nseg);
+  const segNullSqSums = new Float64Array(nseg);
+  let nNull = 0;
+
+  for (let o = 10.0; o < base - 10.0 - 1e-12; o += oStep) {
+    const r = searched(o);
+    if (!Number.isFinite(r.val)) continue;
+    nullVals.push(r.val);
+    for (let g = 0; g < nseg; g++) {
+      const sv = r.segMeans[g];
+      segNullSums[g] += sv;
+      segNullSqSums[g] += sv * sv;
+    }
+    nNull++;
+  }
+
+  if (nNull < 2) {
+    return { base, speed: obsRes.speed, z: 0.0, seg_z: new Array(nseg).fill(0.0) };
+  }
+
+  let nullSum = 0.0;
+  for (let i = 0; i < nNull; i++) nullSum += nullVals[i];
+  const nullMean = nullSum / nNull;
+  let nullVar = 0.0;
+  for (let i = 0; i < nNull; i++) {
+    const d = nullVals[i] - nullMean;
+    nullVar += d * d;
+  }
+  const nullStd = Math.sqrt(nullVar / nNull);
+  const z = nullStd > 1e-12 ? (obsRes.val - nullMean) / nullStd : 0.0;
+
+  const seg_z = new Array(nseg);
+  for (let g = 0; g < nseg; g++) {
+    const m = segNullSums[g] / nNull;
+    const v = Math.max(0.0, segNullSqSums[g] / nNull - m * m);
+    const sd = Math.sqrt(v);
+    const sz = sd > 1e-12 ? (obsRes.segMeans[g] - m) / sd : 0.0;
+    seg_z[g] = roundN(sz, 2);
+  }
+
+  return {
+    base,
+    speed: obsRes.speed,
+    z,
+    seg_z
+  };
+}
+
+function persistentLines(nbins, df, M, nseg, med, bw, P, fLoOverride) {
+  const fLo = fLoOverride != null ? fLoOverride : P.F_LO;
+  const hi = bw - 300.0;
+  const lines = [];
+  const lineDb = [];
+  if (hi <= fLo) return { lines: new Float64Array(0), lineDb: new Float32Array(0), lo: fLo, hi, df };
+
+  for (let i = 1; i < nbins - 1; i++) {
+    const fi = i * df;
+    if (!(fi > fLo && fi < hi)) continue;
+    const mv = med[i];
+    if (!(mv > 1.0 && mv >= med[i - 1] && mv >= med[i + 1])) continue;
+    let cnt = 0;
+    for (let g = 0; g < nseg; g++) {
+      const row = M[g];
+      const mmax = Math.max(row[i], row[i - 1], row[i + 1]);
+      if (mmax > P.LINE_DB) cnt++;
+    }
+    if (cnt / nseg < P.MIN_SEG_FRAC) continue;
+    const a = med[i - 1], b = mv, c = med[i + 1];
+    const denom = a - 2.0 * b + c;
+    let off = 0.5 * (a - c) / (Math.abs(denom) < 1e-9 ? 1e-9 : denom);
+    if (off < -0.5) off = -0.5;
+    else if (off > 0.5) off = 0.5;
+    lines.push((i + off) * df);
+    lineDb.push(mv);
+  }
+  return {
+    lines: Float64Array.from(lines),
+    lineDb: Float32Array.from(lineDb),
+    lo: fLo,
+    hi,
+    df
+  };
+}
+
+function scanUnknownLattice(info, P) {
+  const fl = info.lines;
+  const lo = info.lo;
+  const hi = info.hi;
+  const df = info.df;
+  const n = fl.length;
+  const tol = P.TOL_BINS * df;
+  if (n < P.MIN_MATCH || hi <= lo) {
+    return { n_lines: n, best: null, score: 0.0 };
+  }
+  const step = (0.25 * tol) / hi;
+  const nEff = (Math.log(P.D_MAX) - Math.log(P.D_MIN)) / ((2.0 * tol) / hi);
+  const lf = new Float64Array(n);
+  for (let i = 0; i < n; i++) lf[i] = Math.log(fl[i]);
+
+  let best = null;
+  const ldMin = Math.log(P.D_MIN);
+  const ldMax = Math.log(P.D_MAX);
+
+  for (let ld = ldMin; ld < ldMax - 1e-12; ld += step) {
+    const D = Math.exp(ld);
+    const npts = Math.floor(hi / D) - Math.ceil(lo / D) + 1;
+    if (npts < P.MIN_MATCH) continue;
+
+    let m = 0;
+    let lastK = -1;
+    for (let i = 0; i < n; i++) {
+      const k = Math.round(Math.exp(lf[i] - ld));
+      if (k >= 1 && Math.abs(fl[i] - k * D) <= tol && k !== lastK) {
+        m++;
+        lastK = k;
+      }
+    }
+    if (m < P.MIN_MATCH) continue;
+
+    const lam = n * Math.min(1.0, (2.0 * tol) / D);
+    const log10P = poissonSfLog10(m, lam) + Math.log10(nEff);
+    const s = -Math.max(log10P, -300.0);
+    if (best === null || s > best.score) {
+      best = {
+        D: roundN(D, 2),
+        matched: m,
+        lattice_pts: npts,
+        chance: roundN(lam, 2),
+        score: roundN(s, 2)
+      };
+    }
+  }
+  return {
+    n_lines: n,
+    best,
+    score: best ? best.score : 0.0
+  };
+}
+
+function lowbandCoverage(nbins, df, M, nseg, med, bw, D, P) {
+  const lo = P.DRONE_BAND[0];
+  const hi = P.DRONE_BAND[1];
+  const info = persistentLines(nbins, df, M, nseg, med, bw, P, 150.0);
+  const kStart = Math.ceil(lo / D);
+  const kEnd = Math.floor(hi / D);
+  const nPts = kEnd - kStart + 1;
+  if (nPts <= 0) return [null, 0];
+  const tol = P.TOL_BINS * info.df;
+  const lines = info.lines;
+  let hits = 0;
+  for (let k = kStart; k <= kEnd; k++) {
+    const q = k * D;
+    let found = false;
+    for (let i = 0; i < lines.length; i++) {
+      if (Math.abs(lines[i] - q) <= tol) {
+        found = true;
+        break;
+      }
+    }
+    if (found) hits++;
+  }
+  return [roundN(hits / nPts, 3), nPts];
+}
+
+function measureFromSamples(x, sr, P, onProgress) {
+  const NFFT = P.NFFT;
+  const HOP = P.HOP;
+  const nbins = (NFFT >> 1) + 1;
+  const n = Math.floor((x.length - NFFT) / HOP);
+  if (n < P.NSEG) {
+    const minSec = ((P.NSEG * HOP + NFFT) / sr).toFixed(1);
+    throw new Error("음원 길이가 너무 짧습니다 (최소 " + minSec + "초 이상 필요, 현재 " + (x.length / sr).toFixed(1) + "초).");
+  }
+
+  if (onProgress) onProgress(0.05, "FFT 윈도우 및 테이블 준비 중...");
+  const win = new Float32Array(NFFT);
+  for (let i = 0; i < NFFT; i++) {
+    win[i] = 0.5 - 0.5 * Math.cos((2.0 * Math.PI * i) / (NFFT - 1));
+  }
+  const rfftPower = createFFT(NFFT);
+
+  const S = new Float32Array(n * nbins);
+  const frameE = new Float64Array(n);
+  const rowPower = new Float64Array(nbins);
+
+  for (let t = 0; t < n; t++) {
+    const offset = t * HOP;
+    const frame = x.subarray(offset, offset + NFFT);
+    rfftPower(frame, win, rowPower);
+    let e = 0.0;
+    const baseIdx = t * nbins;
+    for (let k = 0; k < nbins; k++) {
+      const v = rowPower[k];
+      S[baseIdx + k] = v;
+      e += v;
+    }
+    frameE[t] = e;
+    if (onProgress && (t % 40 === 0 || t === n - 1)) {
+      onProgress(0.08 + 0.42 * ((t + 1) / n), "STFT 스펙트럼 계산 중 (" + (t + 1) + "/" + n + " 프레임)...");
+    }
+  }
+
+  const qThresh = percentile(frameE, P.QUIET_PCT);
+  const keptIdx = [];
+  for (let t = 0; t < n; t++) {
+    if (frameE[t] > qThresh) keptIdx.push(t);
+  }
+  const nKept = keptIdx.length;
+  if (nKept < P.NSEG) {
+    throw new Error("유효 음량 프레임이 부족합니다 (무음 비율이 너무 높거나 길이가 짧음).");
+  }
+
+  if (onProgress) onProgress(0.55, "포락선 추정 및 잔차 스펙트럼 추출 중...");
+  const SMean = new Float64Array(nbins);
+  const envOut = new Float32Array(nbins);
+  const lgRow = new Float32Array(nbins);
+
+  // Store residuals in-place into the first nKept rows of S (since keptIdx[j] >= j always)
+  for (let j = 0; j < nKept; j++) {
+    const srcBase = keptIdx[j] * nbins;
+    const dstBase = j * nbins;
+    for (let k = 0; k < nbins; k++) {
+      const sVal = S[srcBase + k];
+      SMean[k] += sVal;
+      lgRow[k] = 10.0 * Math.log10(sVal + 1e-12);
+    }
+    medianFilter1DNearest(lgRow, P.ENV_BINS, envOut);
+    for (let k = 0; k < nbins; k++) {
+      S[dstBase + k] = lgRow[k] - envOut[k];
+    }
+    if (onProgress && (j % 40 === 0 || j === nKept - 1)) {
+      onProgress(0.55 + 0.23 * ((j + 1) / nKept), "스펙트럼 잔차 계산 중 (" + (j + 1) + "/" + nKept + ")...");
+    }
+  }
+  for (let k = 0; k < nbins; k++) SMean[k] /= nKept;
+
+  const df = sr / NFFT;
+  const bw = computeBandwidth(nbins, df, SMean, P);
+
+  if (onProgress) onProgress(0.80, "구간 중앙값 및 1단계 카탈로그 검정 중...");
+  const nseg = P.NSEG;
+  const segBounds = [];
+  const q = Math.floor(nKept / nseg);
+  const rem = nKept % nseg;
+  let cur = 0;
+  for (let g = 0; g < nseg; g++) {
+    const len = q + (g < rem ? 1 : 0);
+    segBounds.push([cur, cur + len]);
+    cur += len;
+  }
+
+  const med = new Float32Array(nbins);
+  const M = [];
+  for (let g = 0; g < nseg; g++) M.push(new Float32Array(nbins));
+  const colAll = new Float32Array(nKept);
+  const colSeg = new Float32Array(q + 1);
+
+  for (let k = 0; k < nbins; k++) {
+    for (let j = 0; j < nKept; j++) colAll[j] = S[j * nbins + k];
+    med[k] = fastMedian(colAll, nKept);
+    for (let g = 0; g < nseg; g++) {
+      const [s0, s1] = segBounds[g];
+      const len = s1 - s0;
+      for (let t = 0; t < len; t++) colSeg[t] = S[(s0 + t) * nbins + k];
+      M[g][k] = fastMedian(colSeg, len);
+    }
+  }
+
+  const analysis_params = {};
+  for (const k of Object.keys(P)) {
+    if (!DECISION_KEYS.has(k)) analysis_params[k] = P[k];
+  }
+
+  const stats = {
+    path: "browser-upload",
+    sr: sr,
+    bw: Math.round(bw),
+    duration: roundN(x.length / sr, 1),
+    analysis_params,
+    catalog: []
+  };
+
+  for (const [name, base] of Object.entries(P.CATALOG)) {
+    const c = catalogTest(nbins, df, med, M, nseg, bw, base, P);
+    c.name = name;
+    const [cov, pts] = lowbandCoverage(nbins, df, M, nseg, med, bw, base * c.speed, P);
+    c.lowband_cov = cov;
+    c.lowband_pts = pts;
+    stats.catalog.push(c);
+  }
+
+  if (onProgress) onProgress(0.92, "2단계 미지 격자 스캔 중...");
+  const hiLines = persistentLines(nbins, df, M, nseg, med, bw, P);
+  const scanRes = scanUnknownLattice(hiLines, P);
+  if (scanRes.best) {
+    const [cov, pts] = lowbandCoverage(nbins, df, M, nseg, med, bw, scanRes.best.D, P);
+    scanRes.lowband_cov = cov;
+    scanRes.lowband_pts = pts;
+  }
+  stats.scan = scanRes;
+
+  // Compact max-pooled residual spectrum for interactive canvas visualization
+  const maxBinsViz = 1600;
+  const vizStep = Math.max(1, Math.ceil(nbins / maxBinsViz));
+  const vizFreqs = [];
+  const vizDb = [];
+  for (let i = 0; i < nbins; i += vizStep) {
+    let peak = -Infinity;
+    let peakIdx = i;
+    const end = Math.min(nbins, i + vizStep);
+    for (let j = i; j < end; j++) {
+      if (med[j] > peak) {
+        peak = med[j];
+        peakIdx = j;
+      }
+    }
+    vizFreqs.push(roundN(peakIdx * df, 1));
+    vizDb.push(roundN(peak, 2));
+  }
+
+  if (onProgress) onProgress(1.0, "분석 완료");
+
+  return {
+    stats,
+    visual: {
+      nyquist: sr / 2.0,
+      df,
+      vizFreqs,
+      vizDb,
+      lines: Array.from(hiLines.lines).map((f, idx) => ({
+        f: roundN(f, 2),
+        db: roundN(hiLines.lineDb[idx], 2)
+      }))
+    }
+  };
+}
+
+function decide(stats, P) {
+  P = P || makeParams();
+  const isDrone = (cov, pts) => cov != null && cov >= P.DRONE_COV && pts >= P.DRONE_MIN_PTS;
+
+  const ap = stats.analysis_params || {};
+  const spdMin = ap.SPEED_MIN != null ? ap.SPEED_MIN : P.SPEED_MIN;
+  const spdMax = ap.SPEED_MAX != null ? ap.SPEED_MAX : P.SPEED_MAX;
+
+  let primaryS1 = null;
+  let result = null;
+
+  for (const c of (stats.catalog || [])) {
+    const z = c.seg_z || [];
+    let n_seg = 0;
+    for (let i = 0; i < z.length; i++) if (z[i] >= P.SEG_Z) n_seg++;
+    const q25 = percentile(z, 25);
+    const seg_med = percentile(z, 50);
+    const rule1 = n_seg >= P.SEG_MIN;
+    const rule2 = q25 >= P.SEG_Q25;
+    const edgeDist = Math.min(c.speed - spdMin, spdMax - c.speed);
+    const isEdge = edgeDist < P.SPEED_EDGE;
+    const droneHit = isDrone(c.lowband_cov, c.lowband_pts);
+
+    const ev = {
+      stage: 1,
+      catalog: c.name,
+      base: c.base,
+      speed: roundN(c.speed, 4),
+      z: roundN(c.z, 2),
+      n_seg,
+      nseg_total: z.length,
+      seg_q25: roundN(q25, 2),
+      seg_med: roundN(seg_med, 2),
+      rule_nseg: rule1,
+      rule_q25: rule2,
+      lowband_cov: c.lowband_cov,
+      lowband_pts: c.lowband_pts,
+      edge_dist: roundN(edgeDist, 4),
+      is_edge: isEdge,
+      is_drone: droneHit
+    };
+    if (!primaryS1) primaryS1 = ev;
+
+    if (!(rule1 || rule2)) continue;
+    if (droneHit) {
+      result = Object.assign({
+        grade: "수동검토",
+        reason: "격자 " + (c.base * c.speed).toFixed(1) + "Hz, 저역 " + Math.round(c.lowband_cov * 100) + "% 충전 (음악적 드론 가능성)"
+      }, ev);
+      break;
+    }
+    if (isEdge) continue;
+    const grade = seg_med >= P.STRONG_MED ? "강한 의심" : "약한 의심";
+    const hits = [];
+    if (rule1) hits.push("구간수");
+    if (rule2) hits.push("하위25%");
+    result = Object.assign({
+      grade,
+      reason: "[" + c.name + "] 격자 일관 (" + hits.join("+") + "), 배속 " + c.speed.toFixed(4)
+    }, ev);
+    break;
+  }
+
+  const s = stats.scan || { score: 0, n_lines: 0, best: null };
+  const b = s.best || null;
+  const s2Drone = isDrone(s.lowband_cov, s.lowband_pts || 0);
+  const s2Ev = {
+    stage: 2,
+    score: s.score,
+    D: b ? b.D : null,
+    matched: b ? b.matched : null,
+    lattice_pts: b ? b.lattice_pts : null,
+    chance: b ? b.chance : null,
+    n_lines: s.n_lines,
+    lowband_cov: s.lowband_cov != null ? s.lowband_cov : null,
+    lowband_pts: s.lowband_pts || 0,
+    is_drone: s2Drone
+  };
+
+  if (!result) {
+    if (!b || s.score < P.SCORE_FLAG) {
+      result = Object.assign({
+        grade: "통과",
+        reason: "격자 없음 (판단 보류: 격자 부재가 사람 제작의 증명은 아님)"
+      }, s2Ev);
+    } else if (s2Drone) {
+      result = Object.assign({
+        grade: "수동검토",
+        reason: "격자 " + b.D + "Hz, 저역 " + Math.round(s.lowband_cov * 100) + "% 충전 (음악적 드론 가능성)"
+      }, s2Ev);
+    } else {
+      result = Object.assign({
+        grade: "미지 격자",
+        reason: "D=" + b.D + "Hz, 점수 " + s.score + ", " + b.matched + "/" + b.lattice_pts + " 라인"
+      }, s2Ev);
+    }
+  }
+
+  result._diag = { s1: primaryS1, s2: s2Ev };
+  return result;
+}
+// === LATTICE_ENGINE_END ===
+</script>
+
+<script>
+(() => {
+  "use strict";
+
+  // ---------------------------------------------------------------------------
+  // Metadata & UI definitions for parameters
+  // ---------------------------------------------------------------------------
+  const DECISION_META = [
+    {
+      group: "1단계 카탈로그 판정",
+      key: "SEG_Z",
+      label: "구간 일관성 z 기준",
+      min: 0.5, max: 5.0, step: 0.1,
+      desc: "각 구간에서 이 z 이상이면 '격자가 보이는 구간'으로 간주. 낮추면 희석된 곡 포착↑, 오탐↑"
+    },
+    {
+      key: "SEG_MIN",
+      label: "최소 일관 구간 수",
+      min: 1, max: 8, step: 1, isInt: true,
+      desc: "규칙 ①: 전체 구간 중 SEG_Z 이상인 구간 수 하한 (기본 6/8; 사람 최대 4/8)"
+    },
+    {
+      key: "SEG_Q25",
+      label: "구간 z 하위 25% 기준",
+      min: 0.5, max: 4.5, step: 0.1,
+      desc: "규칙 ②: 구간 z의 하위 25% 하한 (규칙 ①과 OR 결합). 1.5로 낮춰도 30건 내 사람 오탐 없음"
+    },
+    {
+      key: "STRONG_MED",
+      label: "강한/약한 의심 경계",
+      min: 1.5, max: 6.0, step: 0.1,
+      desc: "구간 z 중앙값이 이 값 이상이면 '강한 의심', 미만이면 '약한 의심'"
+    },
+    {
+      key: "SPEED_EDGE",
+      label: "배속 경계 제외 폭",
+      min: 0.0, max: 0.03, step: 0.001,
+      desc: "추정 배속이 탐색 끝(0.90/1.10)에서 이 값 이내면 1단계 제외 후 2단계로 넘김"
+    },
+    {
+      group: "2단계 미지 격자 판정",
+      key: "SCORE_FLAG",
+      label: "미지 격자 유의성 기준",
+      min: 0.5, max: 15.0, step: 0.1,
+      desc: "-log10(Bonferroni 보정 p). 2.0은 p<0.01 (사람 최대 0.0, DAC 주입 10.4~31.2)"
+    },
+    {
+      group: "공통 음악적 드론 격리",
+      key: "DRONE_COV",
+      label: "저역 충전율 기준",
+      min: 0.3, max: 1.0, step: 0.05,
+      desc: "저역(300~3000Hz) 격자 점 비율이 이 값 이상이면 음악적 드론 가능성으로 '수동검토' 격리"
+    },
+    {
+      key: "DRONE_MIN_PTS",
+      label: "드론 검사 최소 격자점",
+      min: 2, max: 20, step: 1, isInt: true,
+      desc: "저역 대역 내 격자 점이 이보다 적으면(간격이 넓으면) 드론 검사를 생략"
+    }
+  ];
+
+  const ANALYSIS_META = [
+    { key: "NFFT", label: "NFFT (FFT 길이)", type: "select", options: [8192, 16384, 32768] },
+    { key: "HOP", label: "HOP (프레임 이동)", type: "number", min: 1024, max: 32768, step: 1024, isInt: true },
+    { key: "QUIET_PCT", label: "QUIET_PCT (무음 제외 %)", type: "number", min: 0, max: 80, step: 5, isInt: true },
+    { key: "ENV_BINS", label: "ENV_BINS (포락선 폭)", type: "number", min: 11, max: 101, step: 2, isInt: true },
+    { key: "NSEG", label: "NSEG (구간 분할 수)", type: "number", min: 4, max: 16, step: 1, isInt: true },
+    { key: "F_LO", label: "F_LO (검사 하한 Hz)", type: "number", min: 500, max: 8000, step: 100 },
+    { key: "BW_DROP_DB", label: "BW_DROP_DB (대역폭 차단 dB)", type: "number", min: 15, max: 70, step: 5 },
+    { key: "SPEED_MIN", label: "SPEED_MIN (배속 하한)", type: "number", min: 0.70, max: 0.99, step: 0.01 },
+    { key: "SPEED_MAX", label: "SPEED_MAX (배속 상한)", type: "number", min: 1.01, max: 1.30, step: 0.01 },
+    { key: "LINE_DB", label: "LINE_DB (지속 라인 dB)", type: "number", min: 0.5, max: 6.0, step: 0.1 },
+    { key: "MIN_SEG_FRAC", label: "MIN_SEG_FRAC (지속 비율)", type: "number", min: 0.25, max: 1.0, step: 0.05 },
+    { key: "D_MIN", label: "D_MIN (스캔 최소 Hz)", type: "number", min: 50, max: 1000, step: 10 },
+    { key: "D_MAX", label: "D_MAX (스캔 최대 Hz)", type: "number", min: 1000, max: 10000, step: 100 },
+    { key: "TOL_BINS", label: "TOL_BINS (허용 오차 칸)", type: "number", min: 0.5, max: 4.0, step: 0.1 },
+    { key: "MIN_MATCH", label: "MIN_MATCH (최소 매칭 수)", type: "number", min: 3, max: 15, step: 1, isInt: true }
+  ];
+
+  const PRESETS = {
+    default: {},
+    sensitive: { SEG_Q25: 1.5, SEG_MIN: 5, SEG_Z: 1.8, SCORE_FLAG: 1.5 },
+    conservative: { SEG_Q25: 2.5, SEG_MIN: 7, SEG_Z: 2.2, STRONG_MED: 4.0, SCORE_FLAG: 5.0 }
+  };
+
+  // ---------------------------------------------------------------------------
+  // State
+  // ---------------------------------------------------------------------------
+  const rawCache = JSON.parse(document.getElementById("embedded-cache").textContent);
+  const state = {
+    params: makeParams(),
+    benchmark: rawCache.map((st, idx) => ({
+      id: "bench-" + idx,
+      source: "benchmark",
+      stats: st,
+      defaultVerdict: decide(st, makeParams())
+    })),
+    uploaded: [], // { id, source:'uploaded', name, fileName, stats, visual, audioUrl, measureMs, defaultVerdict, rawAudio: {x, sr} }
+    selectedId: "bench-0",
+    groupFilter: "ALL",
+    changedOnly: false,
+    searchQuery: "",
+    sortKey: null,
+    sortDir: 1,
+    spectrumZoom: "full",
+    showCatGrid: true,
+    showScanGrid: true,
+    showLines: true,
+    scatterHits: []
+  };
+
+  // ---------------------------------------------------------------------------
+  // Helpers
+  // ---------------------------------------------------------------------------
+  function gradeBadgeClass(grade) {
+    if (grade === "강한 의심") return "badge-strong";
+    if (grade === "약한 의심") return "badge-weak";
+    if (grade === "미지 격자") return "badge-unknown";
+    if (grade === "수동검토") return "badge-manual";
+    return "badge-pass";
+  }
+
+  function groupBucket(group) {
+    if (!group) return "OTHER";
+    if (group.startsWith("Suno")) return "AI";
+    if (group.startsWith("Human")) return "HUMAN";
+    if (group === "Inject") return "INJECT";
+    if (group === "Drone") return "DRONE";
+    if (group === "업로드") return "UPLOADED";
+    return "OTHER";
+  }
+
+  function groupColor(group) {
+    const b = groupBucket(group);
+    if (b === "AI") return "#ef4444";
+    if (b === "HUMAN") return "#10b981";
+    if (b === "INJECT") return "#a855f7";
+    if (b === "DRONE") return "#06b6d4";
+    return "#38bdf8";
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", "\"": "&quot;", "'": "&#39;" }[c]));
+  }
+
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById("toast");
+    el.textContent = msg;
+    el.classList.remove("hidden");
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.add("hidden"), 2600);
+  }
+
+  function getAllItems() {
+    return [...state.uploaded, ...state.benchmark];
+  }
+
+  function getSelectedItem() {
+    return getAllItems().find((it) => it.id === state.selectedId) || state.benchmark[0];
+  }
+
+  // ---------------------------------------------------------------------------
+  // Audio Decoding & Sample Rate Detection
+  // ---------------------------------------------------------------------------
+  function detectSampleRate(buf) {
+    try {
+      const u = new Uint8Array(buf);
+      if (u.length < 44) return null;
+      // WAV
+      if (u[0] === 0x52 && u[1] === 0x49 && u[2] === 0x46 && u[3] === 0x46 &&
+          u[8] === 0x57 && u[9] === 0x41 && u[10] === 0x56 && u[11] === 0x45) {
+        const dv = new DataView(buf);
+        const sr = dv.getUint32(24, true);
+        if (sr >= 8000 && sr <= 192000) return sr;
+      }
+      // FLAC
+      if (u[0] === 0x66 && u[1] === 0x4c && u[2] === 0x61 && u[3] === 0x43) {
+        const sr = (u[18] << 12) | (u[19] << 4) | (u[20] >> 4);
+        if (sr >= 8000 && sr <= 192000) return sr;
+      }
+      // Ogg Opus
+      if (u[0] === 0x4f && u[1] === 0x67 && u[2] === 0x67 && u[3] === 0x53) {
+        for (let i = 20; i < Math.min(200, u.length - 8); i++) {
+          if (u[i] === 0x4f && u[i + 1] === 0x70 && u[i + 2] === 0x75 && u[i + 3] === 0x73) return 48000;
+        }
+      }
+      // MP3 (skip ID3v2)
+      let off = 0;
+      if (u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) {
+        off = 10 + (((u[6] & 0x7f) << 21) | ((u[7] & 0x7f) << 14) | ((u[8] & 0x7f) << 7) | (u[9] & 0x7f));
+      }
+      const mp3Rates = {
+        3: [44100, 48000, 32000], // MPEG1
+        2: [22050, 24000, 16000], // MPEG2
+        0: [11025, 12000, 8000]   // MPEG2.5
+      };
+      for (let i = off; i < Math.min(off + 4096, u.length - 4); i++) {
+        if (u[i] === 0xff && (u[i + 1] & 0xe0) === 0xe0) {
+          const ver = (u[i + 1] >> 3) & 0x03;
+          const srIdx = (u[i + 2] >> 2) & 0x03;
+          if (mp3Rates[ver] && srIdx < 3) return mp3Rates[ver][srIdx];
+        }
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  async function decodeAudioFile(file) {
+    const buf = await file.arrayBuffer();
+    const detectedSr = detectSampleRate(buf);
+    const AC = window.AudioContext || window.webkitAudioContext;
+    let ctx = null;
+    try {
+      ctx = detectedSr ? new AC({ sampleRate: detectedSr }) : new AC();
+    } catch (_) {
+      ctx = new AC();
+    }
+    try {
+      const audioBuf = await ctx.decodeAudioData(buf.slice(0));
+      const sr = audioBuf.sampleRate;
+      const len = audioBuf.length;
+      const nCh = audioBuf.numberOfChannels;
+      const mono = new Float32Array(len);
+      if (nCh === 1) {
+        mono.set(audioBuf.getChannelData(0));
+      } else {
+        for (let c = 0; c < nCh; c++) {
+          const ch = audioBuf.getChannelData(c);
+          for (let i = 0; i < len; i++) mono[i] += ch[i];
+        }
+        const inv = 1.0 / nCh;
+        for (let i = 0; i < len; i++) mono[i] *= inv;
+      }
+      return { x: mono, sr };
+    } finally {
+      try { await ctx.close(); } catch (_) {}
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Web Worker Execution with Main-Thread Fallback
+  // ---------------------------------------------------------------------------
+  function runMeasureInWorker(x, sr, P, onProgress) {
+    return new Promise((resolve, reject) => {
+      try {
+        const engineCode = document.getElementById("lattice-engine-src").textContent;
+        const workerGlue = `
+          self.onmessage = function(ev) {
+            try {
+              const { x, sr, P } = ev.data;
+              const res = measureFromSamples(x, sr, P, function(pct, msg) {
+                self.postMessage({ type: 'progress', pct: pct, msg: msg });
+              });
+              self.postMessage({ type: 'done', res: res });
+            } catch (err) {
+              self.postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
+            }
+          };
+        `;
+        const blob = new Blob([engineCode + "\n" + workerGlue], { type: "application/javascript" });
+        const url = URL.createObjectURL(blob);
+        const worker = new Worker(url);
+        worker.onmessage = (ev) => {
+          const d = ev.data;
+          if (d.type === "progress") {
+            onProgress(d.pct, d.msg);
+          } else if (d.type === "done") {
+            worker.terminate();
+            URL.revokeObjectURL(url);
+            resolve(d.res);
+          } else if (d.type === "error") {
+            worker.terminate();
+            URL.revokeObjectURL(url);
+            reject(new Error(d.message));
+          }
+        };
+        worker.onerror = () => {
+          worker.terminate();
+          URL.revokeObjectURL(url);
+          // Fallback to main thread
+          setTimeout(() => {
+            try {
+              resolve(measureFromSamples(x, sr, P, onProgress));
+            } catch (e) {
+              reject(e);
+            }
+          }, 20);
+        };
+        // Pass copy of buffer so rawAudio stays reusable for re-analysis
+        const copy = new Float32Array(x);
+        worker.postMessage({ x: copy, sr, P }, [copy.buffer]);
+      } catch (_) {
+        setTimeout(() => {
+          try {
+            resolve(measureFromSamples(x, sr, P, onProgress));
+          } catch (e) {
+            reject(e);
+          }
+        }, 20);
+      }
+    });
+  }
+
+  async function processUploadedFiles(files) {
+    const errBox = document.getElementById("uploadedError");
+    const progWrap = document.getElementById("progressWrap");
+    const progLabel = document.getElementById("progressLabel");
+    const progPct = document.getElementById("progressPct");
+    const progFill = document.getElementById("progressFill");
+    errBox.classList.add("hidden");
+
+    for (const file of files) {
+      progWrap.classList.remove("hidden");
+      progLabel.textContent = "[" + file.name + "] 오디오 디코딩 중...";
+      progPct.textContent = "2%";
+      progFill.style.width = "2%";
+      try {
+        const t0 = performance.now();
+        const { x, sr } = await decodeAudioFile(file);
+        const res = await runMeasureInWorker(x, sr, state.params, (pct, msg) => {
+          const p = Math.round(pct * 100);
+          progLabel.textContent = "[" + file.name + "] " + msg;
+          progPct.textContent = p + "%";
+          progFill.style.width = p + "%";
+        });
+        const elapsed = Math.round(performance.now() - t0);
+        res.stats.name = file.name;
+        res.stats.path = file.name;
+        res.stats.group = "업로드";
+        const item = {
+          id: "up-" + Date.now() + "-" + Math.random().toString(36).slice(2, 6),
+          source: "uploaded",
+          name: file.name,
+          stats: res.stats,
+          visual: res.visual,
+          audioUrl: URL.createObjectURL(file),
+          measureMs: elapsed,
+          rawAudio: { x, sr },
+          defaultVerdict: decide(res.stats, makeParams())
+        };
+        state.uploaded.unshift(item);
+        state.selectedId = item.id;
+        renderAll();
+        showToast(file.name + " 분석 완료 (" + (elapsed / 1000).toFixed(2) + "초)");
+      } catch (err) {
+        errBox.textContent = "오류 (" + file.name + "): " + (err.message || err);
+        errBox.classList.remove("hidden");
+      }
+    }
+    progWrap.classList.add("hidden");
+  }
+
+  async function reanalyzeSelectedUploaded() {
+    const item = getSelectedItem();
+    if (!item || item.source !== "uploaded" || !item.rawAudio) return;
+    const progWrap = document.getElementById("progressWrap");
+    const progLabel = document.getElementById("progressLabel");
+    const progPct = document.getElementById("progressPct");
+    const progFill = document.getElementById("progressFill");
+    progWrap.classList.remove("hidden");
+    try {
+      const t0 = performance.now();
+      const res = await runMeasureInWorker(item.rawAudio.x, item.rawAudio.sr, state.params, (pct, msg) => {
+        const p = Math.round(pct * 100);
+        progLabel.textContent = "[" + item.name + "] 재분석: " + msg;
+        progPct.textContent = p + "%";
+        progFill.style.width = p + "%";
+      });
+      res.stats.name = item.name;
+      res.stats.path = item.name;
+      res.stats.group = "업로드";
+      item.stats = res.stats;
+      item.visual = res.visual;
+      item.measureMs = Math.round(performance.now() - t0);
+      item.defaultVerdict = decide(res.stats, makeParams());
+      renderAll();
+      showToast("재분석 완료 (" + (item.measureMs / 1000).toFixed(2) + "초)");
+    } catch (err) {
+      const errBox = document.getElementById("uploadedError");
+      errBox.textContent = "재분석 오류: " + (err.message || err);
+      errBox.classList.remove("hidden");
+    } finally {
+      progWrap.classList.add("hidden");
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Build Sidebar Controls
+  // ---------------------------------------------------------------------------
+  function buildDecisionControls() {
+    const container = document.getElementById("decisionParamsContainer");
+    container.innerHTML = "";
+    for (const meta of DECISION_META) {
+      if (meta.group) {
+        const h = document.createElement("div");
+        h.className = "param-group-title";
+        h.textContent = meta.group;
+        container.appendChild(h);
+      }
+      const val = state.params[meta.key];
+      const def = DEFAULT_PARAMS[meta.key];
+      const wrap = document.createElement("div");
+      wrap.className = "param-item";
+      wrap.dataset.paramKey = meta.key;
+      wrap.innerHTML = `
+        <div class="param-top">
+          <div class="param-label">
+            <span>${meta.label}</span>
+            <span class="param-key">${meta.key}</span>
+          </div>
+          <input type="number" class="param-num-input" data-key="${meta.key}" min="${meta.min}" max="${meta.max}" step="${meta.step}" value="${val}">
+        </div>
+        <div class="param-slider-wrap">
+          <input type="range" data-key="${meta.key}" min="${meta.min}" max="${meta.max}" step="${meta.step}" value="${val}">
+        </div>
+        <div class="param-meta">
+          <span>기본값: <b class="num">${def}</b></span>
+          <span>범위: <span class="num">${meta.min} ~ ${meta.max}</span></span>
+        </div>
+        <div class="param-desc">${meta.desc}</div>
+      `;
+      container.appendChild(wrap);
+    }
+
+    container.addEventListener("input", (e) => {
+      const key = e.target.dataset.key;
+      if (!key) return;
+      const meta = DECISION_META.find((m) => m.key === key);
+      let v = parseFloat(e.target.value);
+      if (Number.isNaN(v)) return;
+      if (meta.isInt) v = Math.round(v);
+      v = Math.max(meta.min, Math.min(meta.max, v));
+      state.params[key] = v;
+      syncDecisionInputs();
+      renderLiveVerdicts();
+    });
+  }
+
+  function syncDecisionInputs() {
+    let modCount = 0;
+    for (const meta of DECISION_META) {
+      const v = state.params[meta.key];
+      const def = DEFAULT_PARAMS[meta.key];
+      const isMod = Math.abs(v - def) > 1e-9;
+      if (isMod) modCount++;
+      const item = document.querySelector(`.param-item[data-param-key="${meta.key}"]`);
+      if (item) {
+        item.classList.toggle("modified", isMod);
+        const rng = item.querySelector('input[type="range"]');
+        const num = item.querySelector('input[type="number"]');
+        if (rng && document.activeElement !== rng) rng.value = v;
+        if (num && document.activeElement !== num) num.value = v;
+      }
+    }
+    const badge = document.getElementById("modifiedCountBadge");
+    if (modCount > 0) {
+      badge.textContent = modCount + "개 변경";
+      badge.classList.remove("hidden");
+    } else {
+      badge.classList.add("hidden");
+    }
+
+    // Update preset button active states
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      const pName = btn.dataset.preset;
+      const pObj = PRESETS[pName];
+      let match = true;
+      for (const k of DECISION_KEYS) {
+        const expected = k in pObj ? pObj[k] : DEFAULT_PARAMS[k];
+        if (Math.abs(state.params[k] - expected) > 1e-9) { match = false; break; }
+      }
+      btn.classList.toggle("active-pill", match);
+    });
+  }
+
+  function buildAnalysisControls() {
+    const container = document.getElementById("analysisParamsContainer");
+    container.innerHTML = "";
+    for (const meta of ANALYSIS_META) {
+      const div = document.createElement("div");
+      div.className = "adv-field";
+      const val = state.params[meta.key];
+      let inputHtml = "";
+      if (meta.type === "select") {
+        inputHtml = `<select data-akey="${meta.key}">` +
+          meta.options.map((opt) => `<option value="${opt}" ${opt === val ? "selected" : ""}>${opt}</option>`).join("") +
+          `</select>`;
+      } else {
+        inputHtml = `<input type="number" data-akey="${meta.key}" min="${meta.min}" max="${meta.max}" step="${meta.step}" value="${val}">`;
+      }
+      div.innerHTML = `<label><span>${meta.key}</span><span class="dim">${meta.label.replace(meta.key + " ", "")}</span></label>${inputHtml}`;
+      container.appendChild(div);
+    }
+
+    // DRONE_BAND & CATALOG
+    const droneDiv = document.createElement("div");
+    droneDiv.className = "adv-field full";
+    droneDiv.innerHTML = `
+      <label><span>DRONE_BAND (Hz)</span><span class="dim">저역 드론 대역</span></label>
+      <div style="display:flex; gap:6px;">
+        <input type="number" id="droneBandLo" value="${state.params.DRONE_BAND[0]}" step="50">
+        <input type="number" id="droneBandHi" value="${state.params.DRONE_BAND[1]}" step="100">
+      </div>
+    `;
+    container.appendChild(droneDiv);
+
+    const catDiv = document.createElement("div");
+    catDiv.className = "adv-field full";
+    catDiv.innerHTML = `
+      <label><span>CATALOG (JSON)</span><span class="dim">기지 생성기: 기본 간격 Hz</span></label>
+      <textarea id="catalogJsonInput" rows="2">${JSON.stringify(state.params.CATALOG)}</textarea>
+    `;
+    container.appendChild(catDiv);
+
+    container.addEventListener("change", (e) => {
+      const k = e.target.dataset.akey;
+      if (k) {
+        const meta = ANALYSIS_META.find((m) => m.key === k);
+        let v = parseFloat(e.target.value);
+        if (!Number.isNaN(v)) {
+          if (meta && meta.isInt) v = Math.round(v);
+          state.params[k] = v;
+        }
+      }
+      if (e.target.id === "droneBandLo" || e.target.id === "droneBandHi") {
+        const lo = parseFloat(document.getElementById("droneBandLo").value) || 300;
+        const hi = parseFloat(document.getElementById("droneBandHi").value) || 3000;
+        state.params.DRONE_BAND = [lo, hi];
+      }
+      if (e.target.id === "catalogJsonInput") {
+        try {
+          const obj = JSON.parse(e.target.value);
+          if (obj && typeof obj === "object" && !Array.isArray(obj)) state.params.CATALOG = obj;
+        } catch (_) {
+          showToast("CATALOG JSON 형식이 올바르지 않습니다.");
+        }
+      }
+    });
+  }
+
+  // ---------------------------------------------------------------------------
+  // Rendering: Uploaded Pills, Inspector, Charts, KPI, Table
+  // ---------------------------------------------------------------------------
+  function renderUploadedPills() {
+    const box = document.getElementById("uploadedPills");
+    const reBtn = document.getElementById("btnReanalyzeUploaded");
+    const sel = getSelectedItem();
+    reBtn.disabled = !(sel && sel.source === "uploaded");
+
+    if (state.uploaded.length === 0) {
+      box.classList.add("hidden");
+      box.innerHTML = "";
+      return;
+    }
+    box.classList.remove("hidden");
+    box.innerHTML = "";
+    for (const item of state.uploaded) {
+      const v = decide(item.stats, state.params);
+      const pill = document.createElement("div");
+      pill.className = "track-pill" + (item.id === state.selectedId ? " active" : "");
+      pill.innerHTML = `
+        <span class="badge ${gradeBadgeClass(v.grade)}">${v.grade}</span>
+        <span>${escapeHtml(item.name)}</span>
+        <button type="button" class="del-btn" title="제거">✕</button>
+      `;
+      pill.addEventListener("click", (e) => {
+        if (e.target.classList.contains("del-btn")) {
+          if (item.audioUrl) URL.revokeObjectURL(item.audioUrl);
+          state.uploaded = state.uploaded.filter((u) => u.id !== item.id);
+          if (state.selectedId === item.id) {
+            state.selectedId = state.uploaded[0]?.id || state.benchmark[0].id;
+          }
+          renderAll();
+          return;
+        }
+        state.selectedId = item.id;
+        renderAll();
+      });
+      box.appendChild(pill);
+    }
+  }
+
+  function renderInspector() {
+    const item = getSelectedItem();
+    const st = item.stats;
+    const v = decide(st, state.params);
+    const d1 = v._diag.s1;
+    const d2 = v._diag.s2;
+
+    const badge = document.getElementById("heroBadge");
+    badge.className = "badge badge-lg " + gradeBadgeClass(v.grade);
+    badge.textContent = v.grade;
+
+    document.getElementById("heroName").textContent = st.name || st.path;
+    document.getElementById("heroGroup").textContent = st.group || "미분류";
+    document.getElementById("heroReason").textContent = v.reason;
+    document.getElementById("heroSourceTag").innerHTML = item.source === "uploaded"
+      ? `<span class="pill-ok">로컬 업로드 음원</span><div class="dim num" style="margin-top:4px;">측정 ${(item.measureMs / 1000).toFixed(2)}s</div>`
+      : `<span class="group-chip">30건 벤치마크 캐시</span>`;
+
+    document.getElementById("heroMetaPills").innerHTML = `
+      <span class="meta-pill">샘플레이트 <b class="num">${st.sr} Hz</b></span>
+      <span class="meta-pill">유효 대역폭 <b class="num">${st.bw} Hz</b></span>
+      <span class="meta-pill">길이 <b class="num">${st.duration}s</b></span>
+      <span class="meta-pill">판정 단계 <b>${v.stage}단계</b></span>
+    `;
+
+    const audioEl = document.getElementById("heroAudio");
+    if (item.source === "uploaded" && item.audioUrl) {
+      if (audioEl.src !== item.audioUrl) audioEl.src = item.audioUrl;
+      audioEl.classList.remove("hidden");
+    } else {
+      audioEl.pause();
+      audioEl.classList.add("hidden");
+    }
+
+    // Flow bar
+    const s1Hit = d1 && (d1.rule_nseg || d1.rule_q25) && !d1.is_edge;
+    const droneHit = (d1 && (d1.rule_nseg || d1.rule_q25) && d1.is_drone) || (v.stage === 2 && d2.is_drone);
+    const s2Hit = v.stage === 2 && d2.D != null && d2.score >= state.params.SCORE_FLAG && !d2.is_drone;
+
+    document.getElementById("flowBar").innerHTML = `
+      <div class="flow-step ${s1Hit && !droneHit ? "hit" : ""}">
+        <div class="flow-step-head">
+          <span>1단계 카탈로그</span>
+          <span class="${s1Hit ? "pill-ok" : "pill-fail"}">${d1 ? (d1.is_edge ? "배속경계→2단계" : (s1Hit ? "격자 일치" : "기준 미달")) : "없음"}</span>
+        </div>
+        <div class="dim num">구간 ${d1 ? d1.n_seg + "/" + d1.nseg_total : "-"}, q25 ${d1 ? d1.seg_q25 : "-"}, med ${d1 ? d1.seg_med : "-"}</div>
+      </div>
+      <div class="flow-step ${droneHit ? "warn" : ""}">
+        <div class="flow-step-head">
+          <span>공통 드론 검사</span>
+          <span class="${droneHit ? "pill-warn" : "pill-fail"}">${droneHit ? "드론 의심" : "정상"}</span>
+        </div>
+        <div class="dim num">저역 충전 ${v.lowband_cov != null ? Math.round(v.lowband_cov * 100) + "%" : "-"} (기준 ${Math.round(state.params.DRONE_COV * 100)}%)</div>
+      </div>
+      <div class="flow-step ${s2Hit ? "hit" : ""}">
+        <div class="flow-step-head">
+          <span>2단계 미지 격자</span>
+          <span class="${s2Hit ? "pill-ok" : "pill-fail"}">${v.stage === 1 ? "1단계에서 종결" : (s2Hit ? "미지 격자 탐지" : "통과")}</span>
+        </div>
+        <div class="dim num">점수 ${d2.score}, D=${d2.D != null ? d2.D + "Hz" : "-"}, 라인 ${d2.matched != null ? d2.matched + "/" + d2.lattice_pts : "-"}</div>
+      </div>
+    `;
+
+    // Stage 1 Table
+    const s1Status = document.getElementById("s1StageStatus");
+    if (d1) {
+      const hit1 = (d1.rule_nseg || d1.rule_q25) && !d1.is_edge;
+      s1Status.className = hit1 ? "pill-ok" : "pill-fail";
+      s1Status.textContent = d1.is_edge ? "배속 경계 제외" : (hit1 ? "조건 충족" : "미충족");
+      document.getElementById("s1Table").innerHTML = `
+        <tr><td>카탈로그 기준 격자</td><td>${escapeHtml(d1.catalog)} (${d1.base}Hz)</td></tr>
+        <tr><td>전체 잔차 z-score</td><td>${d1.z}</td></tr>
+        <tr><td>추정 배속 (탐색 0.90~1.10)</td><td>${d1.speed.toFixed(4)} ${d1.is_edge ? '<span class="pill-warn">경계근접</span>' : ''}</td></tr>
+        <tr><td>규칙 ① 일관 구간 수 (≥${state.params.SEG_MIN})</td><td>${d1.n_seg} / ${d1.nseg_total} <span class="${d1.rule_nseg ? "pill-ok" : "pill-fail"}">${d1.rule_nseg ? "충족" : "미달"}</span></td></tr>
+        <tr><td>규칙 ② 구간 z 하위25% (≥${state.params.SEG_Q25})</td><td>${d1.seg_q25} <span class="${d1.rule_q25 ? "pill-ok" : "pill-fail"}">${d1.rule_q25 ? "충족" : "미달"}</span></td></tr>
+        <tr><td>구간 z 중앙값 (강한 의심 ≥${state.params.STRONG_MED})</td><td>${d1.seg_med} <span class="${d1.seg_med >= state.params.STRONG_MED ? "pill-warn" : "pill-fail"}">${d1.seg_med >= state.params.STRONG_MED ? "강함" : "약함"}</span></td></tr>
+        <tr><td>저역 드론 충전율 (≥${Math.round(state.params.DRONE_COV * 100)}%, 점≥${state.params.DRONE_MIN_PTS})</td><td>${d1.lowband_cov != null ? Math.round(d1.lowband_cov * 100) + "%" : "-"} (${d1.lowband_pts}점)</td></tr>
+      `;
+    } else {
+      s1Status.className = "pill-fail";
+      s1Status.textContent = "데이터 없음";
+      document.getElementById("s1Table").innerHTML = `<tr><td colspan="2">카탈로그 결과 없음</td></tr>`;
+    }
+
+    // Stage 2 Table
+    const s2Status = document.getElementById("s2StageStatus");
+    const s2Pass = d2.D != null && d2.score >= state.params.SCORE_FLAG;
+    s2Status.className = s2Pass ? "pill-ok" : "pill-fail";
+    s2Status.textContent = s2Pass ? "유의 격자 발견" : "기준 미만";
+    document.getElementById("s2Table").innerHTML = `
+      <tr><td>검출된 지속 라인 수 (f_lo~bw)</td><td>${d2.n_lines} 개</td></tr>
+      <tr><td>최적 격자 간격 D</td><td>${d2.D != null ? d2.D + " Hz" : "-"}</td></tr>
+      <tr><td>매칭 라인 / 전체 격자점</td><td>${d2.matched != null ? d2.matched + " / " + d2.lattice_pts : "-"}</td></tr>
+      <tr><td>우연 기대 매칭 수 (λ)</td><td>${d2.chance != null ? d2.chance : "-"}</td></tr>
+      <tr><td>유의성 점수 (≥${state.params.SCORE_FLAG})</td><td>${d2.score} <span class="${s2Pass ? "pill-ok" : "pill-fail"}">${s2Pass ? "유의" : "미달"}</span></td></tr>
+      <tr><td>2단계 저역 드론 충전율</td><td>${d2.lowband_cov != null ? Math.round(d2.lowband_cov * 100) + "%" : "-"} (${d2.lowband_pts || 0}점)</td></tr>
+    `;
+
+    // Spectrum Canvas
+    const specBox = document.getElementById("spectrumBox");
+    if (item.visual) {
+      specBox.classList.remove("hidden");
+      drawSpectrumCanvas(item, v);
+    } else {
+      specBox.classList.add("hidden");
+    }
+
+    drawSegZCanvas(item, v);
+    drawScatterCanvas(item);
+  }
+
+  // ---------------------------------------------------------------------------
+  // Canvas: 1) Residual Spectrum + Lattice Overlay
+  // ---------------------------------------------------------------------------
+  function getSpectrumRange(nyquist) {
+    if (state.spectrumZoom === "low") return [0, Math.min(3500, nyquist)];
+    if (state.spectrumZoom === "mid") return [2800, Math.min(10500, nyquist)];
+    if (state.spectrumZoom === "high") return [9500, nyquist];
+    return [0, nyquist];
+  }
+
+  function setupHiDPICanvas(canvas, cssHeight) {
+    const dpr = window.devicePixelRatio || 1;
+    const rect = canvas.getBoundingClientRect();
+    const w = Math.max(300, Math.round(rect.width));
+    const h = cssHeight;
+    if (canvas.width !== w * dpr || canvas.height !== h * dpr) {
+      canvas.width = w * dpr;
+      canvas.height = h * dpr;
+    }
+    const ctx = canvas.getContext("2d");
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    return { ctx, w, h };
+  }
+
+  function drawSpectrumCanvas(item, verdict) {
+    const canvas = document.getElementById("spectrumCanvas");
+    const { ctx, w, h } = setupHiDPICanvas(canvas, 230);
+    const vis = item.visual;
+    const st = item.stats;
+    const ap = st.analysis_params || state.params;
+    const [fMin, fMax] = getSpectrumRange(vis.nyquist);
+
+    const pad = { l: 46, r: 16, t: 16, b: 28 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    ctx.clearRect(0, 0, w, h);
+
+    // Find dB range
+    let minDb = -4, maxDb = 8;
+    for (let i = 0; i < vis.vizFreqs.length; i++) {
+      const f = vis.vizFreqs[i];
+      if (f >= fMin && f <= fMax) {
+        if (vis.vizDb[i] > maxDb) maxDb = Math.ceil(vis.vizDb[i] + 1);
+        if (vis.vizDb[i] < minDb) minDb = Math.floor(vis.vizDb[i]);
+      }
+    }
+    minDb = Math.max(-8, minDb);
+    maxDb = Math.min(28, Math.max(6, maxDb));
+
+    const xOf = (f) => pad.l + ((f - fMin) / (fMax - fMin)) * pw;
+    const yOf = (db) => pad.t + (1 - (db - minDb) / (maxDb - minDb)) * ph;
+
+    // Shaded excluded regions (< F_LO and > bw - 300)
+    const fLo = ap.F_LO || 3000;
+    const fHi = st.bw - 300;
+    ctx.fillStyle = "rgba(100, 116, 139, 0.14)";
+    if (fMin < fLo) {
+      const xEnd = Math.min(pad.l + pw, xOf(fLo));
+      ctx.fillRect(pad.l, pad.t, Math.max(0, xEnd - pad.l), ph);
+    }
+    if (fMax > fHi) {
+      const xStart = Math.max(pad.l, xOf(fHi));
+      ctx.fillRect(xStart, pad.t, Math.max(0, pad.l + pw - xStart), ph);
+    }
+
+    // Horizontal grid & dB axis
+    ctx.strokeStyle = "rgba(51, 69, 102, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.fillStyle = "#64748b";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const dbStep = maxDb - minDb > 16 ? 4 : 2;
+    for (let db = Math.ceil(minDb / dbStep) * dbStep; db <= maxDb; db += dbStep) {
+      const y = yOf(db);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(pad.l + pw, y);
+      ctx.stroke();
+      ctx.fillText(db + "dB", pad.l - 6, y);
+    }
+
+    // 0 dB & LINE_DB reference lines
+    const lineDb = ap.LINE_DB || 2.0;
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(56, 189, 248, 0.45)";
+    ctx.beginPath();
+    ctx.moveTo(pad.l, yOf(lineDb));
+    ctx.lineTo(pad.l + pw, yOf(lineDb));
+    ctx.stroke();
+    ctx.restore();
+
+    // Frequency grid
+    const span = fMax - fMin;
+    const fStep = span <= 4000 ? 500 : span <= 10000 ? 1000 : 2000;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "top";
+    for (let f = Math.ceil(fMin / fStep) * fStep; f <= fMax; f += fStep) {
+      const x = xOf(f);
+      ctx.strokeStyle = "rgba(51, 69, 102, 0.3)";
+      ctx.beginPath();
+      ctx.moveTo(x, pad.t);
+      ctx.lineTo(x, pad.t + ph);
+      ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.fillText(f >= 1000 ? (f / 1000).toFixed(f % 1000 === 0 ? 0 : 1) + "k" : f + "", x, pad.t + ph + 6);
+    }
+
+    // Lattice overlays
+    const cat0 = st.catalog && st.catalog[0];
+    if (state.showCatGrid && cat0) {
+      const D1 = cat0.base * cat0.speed;
+      ctx.save();
+      ctx.strokeStyle = "rgba(245, 158, 11, 0.40)";
+      ctx.setLineDash([3, 3]);
+      ctx.lineWidth = 1;
+      for (let k = Math.ceil(Math.max(D1, fMin) / D1); k * D1 <= fMax; k++) {
+        const x = xOf(k * D1);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.t);
+        ctx.lineTo(x, pad.t + ph);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    const bestScan = st.scan && st.scan.best;
+    if (state.showScanGrid && bestScan) {
+      const D2 = bestScan.D;
+      ctx.save();
+      ctx.strokeStyle = "rgba(168, 85, 247, 0.45)";
+      ctx.setLineDash([2, 4]);
+      ctx.lineWidth = 1;
+      for (let k = Math.ceil(Math.max(D2, fMin) / D2); k * D2 <= fMax; k++) {
+        const x = xOf(k * D2);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.t);
+        ctx.lineTo(x, pad.t + ph);
+        ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Residual spectrum curve
+    ctx.beginPath();
+    let started = false;
+    for (let i = 0; i < vis.vizFreqs.length; i++) {
+      const f = vis.vizFreqs[i];
+      if (f < fMin || f > fMax) continue;
+      const x = xOf(f);
+      const y = yOf(vis.vizDb[i]);
+      if (!started) { ctx.moveTo(x, y); started = true; }
+      else ctx.lineTo(x, y);
+    }
+    ctx.strokeStyle = "#38bdf8";
+    ctx.lineWidth = 1.25;
+    ctx.stroke();
+
+    // Persistent line markers
+    if (state.showLines && vis.lines) {
+      ctx.fillStyle = "#f8fafc";
+      for (const ln of vis.lines) {
+        if (ln.f < fMin || ln.f > fMax) continue;
+        const x = xOf(ln.f);
+        const y = yOf(ln.db);
+        ctx.beginPath();
+        ctx.arc(x, y, 2.7, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Canvas: 2) Segment Consistency (seg_z) Bar Chart
+  // ---------------------------------------------------------------------------
+  function drawSegZCanvas(item, verdict) {
+    const canvas = document.getElementById("segZCanvas");
+    const { ctx, w, h } = setupHiDPICanvas(canvas, 210);
+    ctx.clearRect(0, 0, w, h);
+
+    const cat0 = item.stats.catalog && item.stats.catalog[0];
+    const z = cat0 ? cat0.seg_z : [];
+    const summary = document.getElementById("segChartSummary");
+    if (!z.length) {
+      summary.textContent = "-";
+      return;
+    }
+
+    const q25 = percentile(z, 25);
+    const med = percentile(z, 50);
+    const nSeg = z.filter((v) => v >= state.params.SEG_Z).length;
+    summary.textContent = `충족 ${nSeg}/${z.length} · q25=${q25.toFixed(2)} · med=${med.toFixed(2)}`;
+
+    const pad = { l: 38, r: 16, t: 18, b: 26 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    let minY = Math.min(-1, Math.floor(Math.min(...z) - 0.5));
+    let maxY = Math.max(5, Math.ceil(Math.max(...z, state.params.STRONG_MED, state.params.SEG_Q25, state.params.SEG_Z) + 0.8));
+
+    const yOf = (val) => pad.t + (1 - (val - minY) / (maxY - minY)) * ph;
+
+    // Grid
+    ctx.strokeStyle = "rgba(51, 69, 102, 0.45)";
+    ctx.lineWidth = 1;
+    ctx.font = "11px ui-monospace, monospace";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    const step = maxY - minY > 10 ? 2 : 1;
+    for (let v = Math.ceil(minY / step) * step; v <= maxY; v += step) {
+      const y = yOf(v);
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(pad.l + pw, y);
+      ctx.stroke();
+      ctx.fillStyle = "#64748b";
+      ctx.fillText(v + "", pad.l - 6, y);
+    }
+
+    // Zero line
+    const y0 = yOf(0);
+    ctx.strokeStyle = "#475569";
+    ctx.beginPath();
+    ctx.moveTo(pad.l, y0);
+    ctx.lineTo(pad.l + pw, y0);
+    ctx.stroke();
+
+    // Bars
+    const slotW = pw / z.length;
+    const barW = Math.min(34, slotW * 0.62);
+    for (let i = 0; i < z.length; i++) {
+      const val = z[i];
+      const x = pad.l + i * slotW + (slotW - barW) / 2;
+      const yVal = yOf(val);
+      const top = Math.min(y0, yVal);
+      const bh = Math.max(2, Math.abs(yVal - y0));
+
+      ctx.fillStyle = val >= state.params.STRONG_MED
+        ? "rgba(239, 68, 68, 0.85)"
+        : val >= state.params.SEG_Z
+          ? "rgba(245, 158, 11, 0.85)"
+          : "rgba(100, 116, 139, 0.55)";
+      ctx.fillRect(x, top, barW, bh);
+
+      ctx.fillStyle = "#e2e8f0";
+      ctx.textAlign = "center";
+      ctx.textBaseline = val >= 0 ? "bottom" : "top";
+      ctx.fillText(val.toFixed(1), x + barW / 2, val >= 0 ? top - 2 : top + bh + 2);
+
+      ctx.fillStyle = "#64748b";
+      ctx.textBaseline = "top";
+      ctx.fillText("S" + (i + 1), x + barW / 2, pad.t + ph + 6);
+    }
+
+    // Dynamic Threshold Lines
+    const lines = [
+      { val: state.params.SEG_Z, color: "#38bdf8", label: "SEG_Z=" + state.params.SEG_Z },
+      { val: state.params.SEG_Q25, color: "#f59e0b", label: "Q25=" + state.params.SEG_Q25 },
+      { val: state.params.STRONG_MED, color: "#ef4444", label: "STRONG=" + state.params.STRONG_MED }
+    ];
+    for (const ln of lines) {
+      const y = yOf(ln.val);
+      if (y < pad.t || y > pad.t + ph) continue;
+      ctx.save();
+      ctx.setLineDash([5, 4]);
+      ctx.strokeStyle = ln.color;
+      ctx.lineWidth = 1.4;
+      ctx.beginPath();
+      ctx.moveTo(pad.l, y);
+      ctx.lineTo(pad.l + pw, y);
+      ctx.stroke();
+      ctx.fillStyle = ln.color;
+      ctx.textAlign = "right";
+      ctx.textBaseline = "bottom";
+      ctx.fillText(ln.label, pad.l + pw - 2, y - 2);
+      ctx.restore();
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // Canvas: 3) 30-Sample Benchmark Distribution Scatter (seg_q25 vs seg_med)
+  // ---------------------------------------------------------------------------
+  function drawScatterCanvas(activeItem) {
+    const canvas = document.getElementById("scatterCanvas");
+    const { ctx, w, h } = setupHiDPICanvas(canvas, 210);
+    ctx.clearRect(0, 0, w, h);
+
+    const pad = { l: 38, r: 16, t: 16, b: 28 };
+    const pw = w - pad.l - pad.r;
+    const ph = h - pad.t - pad.b;
+
+    const pts = getAllItems().map((it) => {
+      const v = decide(it.stats, state.params);
+      const s1 = v._diag.s1;
+      return {
+        item: it,
+        verdict: v,
+        xVal: s1 ? s1.seg_q25 : 0,
+        yVal: s1 ? s1.seg_med : 0
+      };
+    });
+
+    const minX = -2, maxX = Math.max(9, ...pts.map((p) => p.xVal + 0.5));
+    const minY = -2, maxY = Math.max(10, ...pts.map((p) => p.yVal + 0.5));
+    const xOf = (v) => pad.l + ((v - minX) / (maxX - minX)) * pw;
+    const yOf = (v) => pad.t + (1 - (v - minY) / (maxY - minY)) * ph;
+
+    // Grid
+    ctx.strokeStyle = "rgba(51, 69, 102, 0.4)";
+    ctx.lineWidth = 1;
+    ctx.font = "10.5px ui-monospace, monospace";
+    ctx.fillStyle = "#64748b";
+
+    for (let x = 0; x <= maxX; x += 2) {
+      const px = xOf(x);
+      ctx.beginPath(); ctx.moveTo(px, pad.t); ctx.lineTo(px, pad.t + ph); ctx.stroke();
+      ctx.textAlign = "center"; ctx.textBaseline = "top";
+      ctx.fillText(x + "", px, pad.t + ph + 5);
+    }
+    for (let y = 0; y <= maxY; y += 2) {
+      const py = yOf(y);
+      ctx.beginPath(); ctx.moveTo(pad.l, py); ctx.lineTo(pad.l + pw, py); ctx.stroke();
+      ctx.textAlign = "right"; ctx.textBaseline = "middle";
+      ctx.fillText(y + "", pad.l - 5, py);
+    }
+
+    // Threshold crosshairs
+    ctx.save();
+    ctx.setLineDash([4, 4]);
+    ctx.strokeStyle = "rgba(245, 158, 11, 0.7)";
+    const tx = xOf(state.params.SEG_Q25);
+    ctx.beginPath(); ctx.moveTo(tx, pad.t); ctx.lineTo(tx, pad.t + ph); ctx.stroke();
+
+    ctx.strokeStyle = "rgba(239, 68, 68, 0.7)";
+    const ty = yOf(state.params.STRONG_MED);
+    ctx.beginPath(); ctx.moveTo(pad.l, ty); ctx.lineTo(pad.l + pw, ty); ctx.stroke();
+    ctx.restore();
+
+    // Axis labels
+    ctx.fillStyle = "#94a3b8";
+    ctx.textAlign = "right"; ctx.textBaseline = "bottom";
+    ctx.fillText("seg_q25 →", pad.l + pw, pad.t + ph - 3);
+    ctx.textAlign = "left"; ctx.textBaseline = "top";
+    ctx.fillText("↑ seg_med", pad.l + 4, pad.t + 2);
+
+    // Draw points
+    state.scatterHits = [];
+    for (const p of pts) {
+      const px = xOf(p.xVal);
+      const py = yOf(p.yVal);
+      const isSelected = p.item.id === activeItem.id;
+      const r = isSelected ? 6.5 : 4.2;
+      ctx.beginPath();
+      ctx.arc(px, py, r, 0, Math.PI * 2);
+      ctx.fillStyle = groupColor(p.item.stats.group);
+      ctx.globalAlpha = isSelected ? 1.0 : 0.78;
+      ctx.fill();
+      ctx.globalAlpha = 1.0;
+      if (isSelected) {
+        ctx.lineWidth = 2.2;
+        ctx.strokeStyle = "#ffffff";
+        ctx.stroke();
+      }
+      state.scatterHits.push({ px, py, r: r + 4, p });
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // KPIs & Benchmark Table
+  // ---------------------------------------------------------------------------
+  function renderBenchmarkSection() {
+    const evaluated = state.benchmark.map((it) => {
+      const cur = decide(it.stats, state.params);
+      const changed = cur.grade !== it.defaultVerdict.grade;
+      return { it, cur, changed };
+    });
+
+    // KPIs
+    const aiRows = evaluated.filter((r) => groupBucket(r.it.stats.group) === "AI");
+    const aiHits = aiRows.filter((r) => ["강한 의심", "약한 의심", "미지 격자"].includes(r.cur.grade)).length;
+
+    const humanRows = evaluated.filter((r) => groupBucket(r.it.stats.group) === "HUMAN");
+    const humanFp = humanRows.filter((r) => r.cur.grade !== "통과").length;
+
+    const injRows = evaluated.filter((r) => groupBucket(r.it.stats.group) === "INJECT");
+    const injHits = injRows.filter((r) => ["강한 의심", "약한 의심", "미지 격자"].includes(r.cur.grade)).length;
+
+    const droneRows = evaluated.filter((r) => groupBucket(r.it.stats.group) === "DRONE");
+    const droneHits = droneRows.filter((r) => r.cur.grade === "수동검토").length;
+
+    document.getElementById("kpiGrid").innerHTML = `
+      <div class="kpi-card ${aiHits < aiRows.length ? "alert" : ""}">
+        <div class="kpi-label">실제 AI 탐지율 (Suno 계열)</div>
+        <div class="kpi-val" style="color:${aiHits === aiRows.length ? "#6ee7b7" : "#fca5a5"};">${aiHits} / ${aiRows.length} <span style="font-size:14px;">(${Math.round(aiHits / aiRows.length * 100)}%)</span></div>
+        <div class="kpi-sub">원본·변형·마스터링·희석 포함</div>
+      </div>
+      <div class="kpi-card ${humanFp > 0 ? "alert" : ""}">
+        <div class="kpi-label">사람 음원 오탐률 (FPR)</div>
+        <div class="kpi-val" style="color:${humanFp === 0 ? "#6ee7b7" : "#fca5a5"};">${humanFp} / ${humanRows.length} <span style="font-size:14px;">(${Math.round(humanFp / humanRows.length * 100)}%)</span></div>
+        <div class="kpi-sub">Human + Human-codec 0건 유지 목표</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">합성 주입 탐지 (EnCodec/DAC)</div>
+        <div class="kpi-val" style="color:#d8b4fe;">${injHits} / ${injRows.length} <span style="font-size:14px;">(${Math.round(injHits / injRows.length * 100)}%)</span></div>
+        <div class="kpi-sub">기본값: -30dB 전량·-40dB 일부 탐지</div>
+      </div>
+      <div class="kpi-card ${droneHits < droneRows.length ? "alert" : ""}">
+        <div class="kpi-label">음악적 드론 격리율</div>
+        <div class="kpi-val" style="color:${droneHits === droneRows.length ? "#67e8f9" : "#fca5a5"};">${droneHits} / ${droneRows.length} <span style="font-size:14px;">(${Math.round(droneHits / droneRows.length * 100)}%)</span></div>
+        <div class="kpi-sub">'수동검토'로 오탐 격리 여부</div>
+      </div>
+    `;
+
+    const changedBenchCount = evaluated.filter((r) => r.changed).length;
+    document.getElementById("changedSummaryText").textContent = changedBenchCount > 0
+      ? `기본값 대비 판정 변경: ${changedBenchCount}건`
+      : "기본값 판정과 동일";
+
+    // Update filter pill counts
+    const upPill = document.querySelector('#groupFilterPills button[data-gfilter="UPLOADED"]');
+    if (upPill) upPill.textContent = `업로드 (${state.uploaded.length})`;
+
+    // Merge uploaded + benchmark for table
+    const allRows = [
+      ...state.uploaded.map((it) => {
+        const cur = decide(it.stats, state.params);
+        return { it, cur, changed: cur.grade !== it.defaultVerdict.grade };
+      }),
+      ...evaluated
+    ];
+
+    let filtered = allRows.filter((r) => {
+      if (state.groupFilter !== "ALL" && groupBucket(r.it.stats.group) !== state.groupFilter) return false;
+      if (state.changedOnly && !r.changed) return false;
+      if (state.searchQuery) {
+        const q = state.searchQuery.toLowerCase();
+        const hay = ((r.it.stats.name || "") + " " + (r.it.stats.group || "") + " " + r.cur.grade).toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    if (state.sortKey) {
+      const k = state.sortKey;
+      const dir = state.sortDir;
+      filtered.sort((a, b) => {
+        const getVal = (row) => {
+          const s1 = row.cur._diag.s1 || {};
+          const s2 = row.cur._diag.s2 || {};
+          if (k === "name") return row.it.stats.name || "";
+          if (k === "group") return row.it.stats.group || "";
+          if (k === "grade") return row.cur.grade;
+          if (k === "defaultGrade") return row.it.defaultVerdict.grade;
+          if (k === "n_seg") return s1.n_seg ?? -1;
+          if (k === "seg_q25") return s1.seg_q25 ?? -99;
+          if (k === "seg_med") return s1.seg_med ?? -99;
+          if (k === "speed") return s1.speed ?? 0;
+          if (k === "score") return s2.score ?? -99;
+          if (k === "lowband_cov") return (row.cur.lowband_cov ?? -1);
+          if (k === "bw") return row.it.stats.bw ?? 0;
+          return 0;
+        };
+        const va = getVal(a), vb = getVal(b);
+        if (typeof va === "string") return va.localeCompare(vb) * dir;
+        return (va - vb) * dir;
+      });
+    }
+
+    const tbody = document.getElementById("benchmarkTbody");
+    tbody.innerHTML = "";
+    for (const r of filtered) {
+      const st = r.it.stats;
+      const s1 = r.cur._diag.s1 || {};
+      const s2 = r.cur._diag.s2 || {};
+      const tr = document.createElement("tr");
+      if (r.it.id === state.selectedId) tr.classList.add("selected");
+      if (r.changed) tr.classList.add("changed-row");
+      const cov = r.cur.lowband_cov != null ? Math.round(r.cur.lowband_cov * 100) + "%" : "-";
+      tr.innerHTML = `
+        <td><b>${escapeHtml(st.name || st.path)}</b></td>
+        <td><span class="group-chip">${escapeHtml(st.group || "-")}</span></td>
+        <td><span class="badge ${gradeBadgeClass(r.cur.grade)}">${r.cur.grade}</span></td>
+        <td>${r.changed ? `<span class="dim">${r.it.defaultVerdict.grade} →</span> <b style="color:#fbbf24;">${r.cur.grade}</b>` : `<span class="dim">${r.it.defaultVerdict.grade}</span>`}</td>
+        <td class="num">${s1.n_seg != null ? s1.n_seg + "/" + s1.nseg_total : "-"}</td>
+        <td class="num">${s1.seg_q25 != null ? s1.seg_q25.toFixed(2) : "-"}</td>
+        <td class="num">${s1.seg_med != null ? s1.seg_med.toFixed(2) : "-"}</td>
+        <td class="num">${s1.speed != null ? s1.speed.toFixed(4) : "-"}</td>
+        <td class="num">${s2.score != null ? s2.score.toFixed(2) : "-"}</td>
+        <td class="num">${cov}</td>
+        <td class="num">${st.bw}Hz</td>
+      `;
+      tr.addEventListener("click", () => {
+        state.selectedId = r.it.id;
+        renderAll();
+      });
+      tbody.appendChild(tr);
+    }
+  }
+
+  function renderLiveVerdicts() {
+    renderUploadedPills();
+    renderInspector();
+    renderBenchmarkSection();
+  }
+
+  function renderAll() {
+    syncDecisionInputs();
+    renderLiveVerdicts();
+  }
+
+  // ---------------------------------------------------------------------------
+  // Event Bindings
+  // ---------------------------------------------------------------------------
+  function bindEvents() {
+    // Presets
+    document.querySelectorAll(".preset-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        const p = PRESETS[btn.dataset.preset] || {};
+        for (const k of DECISION_KEYS) {
+          state.params[k] = k in p ? p[k] : DEFAULT_PARAMS[k];
+        }
+        renderAll();
+      });
+    });
+
+    document.getElementById("btnResetDefaults").addEventListener("click", () => {
+      for (const k of DECISION_KEYS) state.params[k] = DEFAULT_PARAMS[k];
+      renderAll();
+      showToast("판정 파라미터가 기본값으로 복원되었습니다.");
+    });
+
+    document.getElementById("btnResetAnalysis").addEventListener("click", () => {
+      for (const k of Object.keys(DEFAULT_PARAMS)) {
+        if (!DECISION_KEYS.has(k)) {
+          state.params[k] = JSON.parse(JSON.stringify(DEFAULT_PARAMS[k]));
+        }
+      }
+      buildAnalysisControls();
+      showToast("분석 파라미터가 기본값으로 초기화되었습니다.");
+    });
+
+    document.getElementById("btnReanalyzeUploaded").addEventListener("click", reanalyzeSelectedUploaded);
+
+    // File Upload
+    const dropZone = document.getElementById("dropZone");
+    const audioInput = document.getElementById("audioFileInput");
+    document.getElementById("btnPickAudio").addEventListener("click", (e) => {
+      e.stopPropagation();
+      audioInput.click();
+    });
+    dropZone.addEventListener("click", () => audioInput.click());
+    audioInput.addEventListener("change", () => {
+      if (audioInput.files.length) processUploadedFiles(Array.from(audioInput.files));
+      audioInput.value = "";
+    });
+    dropZone.addEventListener("dragover", (e) => {
+      e.preventDefault();
+      dropZone.classList.add("dragover");
+    });
+    dropZone.addEventListener("dragleave", () => dropZone.classList.remove("dragover"));
+    dropZone.addEventListener("drop", (e) => {
+      e.preventDefault();
+      dropZone.classList.remove("dragover");
+      const files = Array.from(e.dataTransfer.files || []);
+      if (files.length) processUploadedFiles(files);
+    });
+
+    // Spectrum controls
+    document.getElementById("chkShowCatGrid").addEventListener("change", (e) => {
+      state.showCatGrid = e.target.checked;
+      renderInspector();
+    });
+    document.getElementById("chkShowScanGrid").addEventListener("change", (e) => {
+      state.showScanGrid = e.target.checked;
+      renderInspector();
+    });
+    document.getElementById("chkShowLines").addEventListener("change", (e) => {
+      state.showLines = e.target.checked;
+      renderInspector();
+    });
+    document.querySelectorAll("[data-zoom]").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        state.spectrumZoom = btn.dataset.zoom;
+        document.querySelectorAll("[data-zoom]").forEach((b) => b.classList.toggle("active-pill", b === btn));
+        renderInspector();
+      });
+    });
+
+    // Spectrum hover tooltip
+    const specCanvas = document.getElementById("spectrumCanvas");
+    const specTip = document.getElementById("spectrumTooltip");
+    specCanvas.addEventListener("mousemove", (e) => {
+      const item = getSelectedItem();
+      if (!item || !item.visual) return;
+      const rect = specCanvas.getBoundingClientRect();
+      const padL = 46, padR = 16;
+      const pw = rect.width - padL - padR;
+      const rx = e.clientX - rect.left;
+      if (rx < padL || rx > rect.width - padR) { specTip.classList.add("hidden"); return; }
+      const [fMin, fMax] = getSpectrumRange(item.visual.nyquist);
+      const freq = fMin + ((rx - padL) / pw) * (fMax - fMin);
+      // Find nearest viz bin
+      let bestIdx = 0, bestDist = Infinity;
+      const freqs = item.visual.vizFreqs;
+      for (let i = 0; i < freqs.length; i++) {
+        const d = Math.abs(freqs[i] - freq);
+        if (d < bestDist) { bestDist = d; bestIdx = i; }
+      }
+      const cat0 = item.stats.catalog && item.stats.catalog[0];
+      const d1 = cat0 ? cat0.base * cat0.speed : 200;
+      const k1 = Math.round(freq / d1);
+      specTip.innerHTML = `<b class="num">${freq.toFixed(1)} Hz</b> · 잔차 <b class="num">${item.visual.vizDb[bestIdx].toFixed(2)} dB</b><br><span class="dim num">카탈로그 ${k1}×${d1.toFixed(2)} = ${(k1 * d1).toFixed(1)} Hz</span>`;
+      specTip.style.left = Math.min(rect.width - 180, Math.max(8, rx + 12)) + "px";
+      specTip.style.top = "10px";
+      specTip.classList.remove("hidden");
+    });
+    specCanvas.addEventListener("mouseleave", () => specTip.classList.add("hidden"));
+
+    // Scatter hover & click
+    const scatCanvas = document.getElementById("scatterCanvas");
+    const scatTip = document.getElementById("scatterTooltip");
+    scatCanvas.addEventListener("mousemove", (e) => {
+      const rect = scatCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let hit = null, minD = 12;
+      for (const h of state.scatterHits) {
+        const d = Math.hypot(h.px - mx, h.py - my);
+        if (d < minD) { minD = d; hit = h; }
+      }
+      if (!hit) { scatTip.classList.add("hidden"); scatCanvas.style.cursor = "default"; return; }
+      scatCanvas.style.cursor = "pointer";
+      const p = hit.p;
+      scatTip.innerHTML = `<b>${escapeHtml(p.item.stats.name || "")}</b> (${escapeHtml(p.item.stats.group || "")})<br>` +
+        `판정: <b>${p.verdict.grade}</b> · q25=<span class="num">${p.xVal.toFixed(2)}</span>, med=<span class="num">${p.yVal.toFixed(2)}</span>`;
+      scatTip.style.left = Math.min(rect.width - 200, Math.max(6, hit.px + 10)) + "px";
+      scatTip.style.top = Math.max(6, hit.py - 36) + "px";
+      scatTip.classList.remove("hidden");
+    });
+    scatCanvas.addEventListener("mouseleave", () => scatTip.classList.add("hidden"));
+    scatCanvas.addEventListener("click", (e) => {
+      const rect = scatCanvas.getBoundingClientRect();
+      const mx = e.clientX - rect.left;
+      const my = e.clientY - rect.top;
+      let hit = null, minD = 14;
+      for (const h of state.scatterHits) {
+        const d = Math.hypot(h.px - mx, h.py - my);
+        if (d < minD) { minD = d; hit = h; }
+      }
+      if (hit) {
+        state.selectedId = hit.p.item.id;
+        renderAll();
+      }
+    });
+
+    // Filters & sorting
+    document.getElementById("groupFilterPills").addEventListener("click", (e) => {
+      const btn = e.target.closest("button[data-gfilter]");
+      if (!btn) return;
+      state.groupFilter = btn.dataset.gfilter;
+      document.querySelectorAll("#groupFilterPills button").forEach((b) => b.classList.toggle("active-pill", b === btn));
+      renderBenchmarkSection();
+    });
+    document.getElementById("chkChangedOnly").addEventListener("change", (e) => {
+      state.changedOnly = e.target.checked;
+      renderBenchmarkSection();
+    });
+    document.getElementById("tableSearch").addEventListener("input", (e) => {
+      state.searchQuery = e.target.value.trim();
+      renderBenchmarkSection();
+    });
+    document.querySelectorAll("table.data-table th[data-sort]").forEach((th) => {
+      th.addEventListener("click", () => {
+        const k = th.dataset.sort;
+        if (state.sortKey === k) state.sortDir *= -1;
+        else { state.sortKey = k; state.sortDir = -1; }
+        renderBenchmarkSection();
+      });
+    });
+
+    // Header Actions: Export / Import JSON / Copy CLI
+    document.getElementById("btnExportJson").addEventListener("click", () => {
+      // Pure lattice.py --decide-only compatible JSON array of stats objects
+      const payload = getAllItems().map((it) => it.stats);
+      const blob = new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "lattice_stats_export.json";
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast("lattice.py 호환 통계 JSON (" + payload.length + "건) 내보내기 완료");
+    });
+
+    document.getElementById("jsonImportInput").addEventListener("change", async (e) => {
+      const file = e.target.files[0];
+      if (!file) return;
+      try {
+        const text = await file.text();
+        let parsed;
+        try {
+          parsed = JSON.parse(text);
+        } catch (_) {
+          // Support NDJSON lines from `lattice.py --json`
+          parsed = text.trim().split(/\r?\n/).filter(Boolean).map((ln) => JSON.parse(ln));
+        }
+        const arr = Array.isArray(parsed) ? parsed : [parsed];
+        const normalized = arr.map((entry, idx) => {
+          const st = entry.stats ? entry.stats : entry;
+          if (!st.name) st.name = (st.path || "imported-" + idx).split("/").pop();
+          if (!st.group) st.group = "불러옴";
+          return {
+            id: "imp-" + Date.now() + "-" + idx,
+            source: "benchmark",
+            stats: st,
+            defaultVerdict: decide(st, makeParams())
+          };
+        });
+        state.benchmark = normalized;
+        state.selectedId = normalized[0]?.id || state.uploaded[0]?.id;
+        renderAll();
+        showToast("JSON 캐시 " + normalized.length + "건 불러오기 완료");
+      } catch (err) {
+        showToast("JSON 파싱 오류: " + err.message);
+      }
+      e.target.value = "";
+    });
+
+    document.getElementById("btnCopyCli").addEventListener("click", async () => {
+      const sets = [];
+      for (const k of DECISION_KEYS) {
+        if (Math.abs(state.params[k] - DEFAULT_PARAMS[k]) > 1e-9) {
+          sets.push("--set " + k + "=" + state.params[k]);
+        }
+      }
+      const cmd = "python3 lattice.py " + (sets.length ? sets.join(" ") + " " : "") + "--decide-only lattice_stats_cache.json";
+      try {
+        await navigator.clipboard.writeText(cmd);
+        showToast("CLI 명령어 복사됨: " + cmd);
+      } catch (_) {
+        prompt("아래 명령어를 복사하세요:", cmd);
+      }
+    });
+
+    window.addEventListener("resize", () => {
+      renderInspector();
+    });
+  }
+
+  // Init
+  buildDecisionControls();
+  buildAnalysisControls();
+  bindEvents();
+  renderAll();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,1912 @@
+[
+ {
+  "path": "/mnt/user-data/uploads/9a71e8e5-__________.m4a",
+  "sr": 48000,
+  "bw": 20500,
+  "duration": 259.8,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.000073483910883,
+    "z": 7.557271957397461,
+    "seg_z": [
+     5.0,
+     7.12,
+     7.1,
+     7.55,
+     6.67,
+     6.45,
+     6.32,
+     7.59
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.231,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 109,
+   "best": {
+    "D": 100.02,
+    "matched": 73,
+    "lattice_pts": 172,
+    "chance": 9.58,
+    "score": 34.14
+   },
+   "score": 34.14,
+   "lowband_cov": 0.222,
+   "lowband_pts": 27
+  },
+  "group": "Suno",
+  "name": "아배 오시는 고갯길"
+ },
+ {
+  "path": "/mnt/user-data/uploads/994b07c3-Bamboo_Flute_at_Dusk.m4a",
+  "sr": 48000,
+  "bw": 20000,
+  "duration": 172.3,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9999365482233543,
+    "z": 9.839859962463379,
+    "seg_z": [
+     7.89,
+     7.12,
+     9.41,
+     7.7,
+     13.17,
+     9.35,
+     8.16,
+     9.27
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.643,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 65,
+   "best": {
+    "D": 100.02,
+    "matched": 46,
+    "lattice_pts": 167,
+    "chance": 5.71,
+    "score": 21.39
+   },
+   "score": 21.39,
+   "lowband_cov": 0.444,
+   "lowband_pts": 27
+  },
+  "group": "Suno",
+  "name": "Bamboo Flute"
+ },
+ {
+  "path": "/mnt/user-data/uploads/99057a2a-Kitchen_Jamboree.mp3",
+  "sr": 48000,
+  "bw": 18250,
+  "duration": 175.8,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9997644280988808,
+    "z": 5.792158126831055,
+    "seg_z": [
+     5.22,
+     4.08,
+     4.9,
+     5.27,
+     5.52,
+     5.63,
+     5.71,
+     5.43
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.429,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 39,
+   "best": {
+    "D": 199.94,
+    "matched": 20,
+    "lattice_pts": 74,
+    "chance": 1.71,
+    "score": 10.49
+   },
+   "score": 10.49,
+   "lowband_cov": 0.429,
+   "lowband_pts": 14
+  },
+  "group": "Suno",
+  "name": "Kitchen Jamboree"
+ },
+ {
+  "path": "/mnt/user-data/uploads/3dab9563-Annen-Polka__Op._117.mp3",
+  "sr": 44100,
+  "bw": 16000,
+  "duration": 188.7,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.085672444143111,
+    "z": -1.979133129119873,
+    "seg_z": [
+     -0.32,
+     -0.02,
+     0.75,
+     0.16,
+     -3.84,
+     -0.32,
+     -1.0,
+     -2.34
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.083,
+    "lowband_pts": 12
+   }
+  ],
+  "scan": {
+   "n_lines": 74,
+   "best": {
+    "D": 111.45,
+    "matched": 14,
+    "lattice_pts": 114,
+    "chance": 5.36,
+    "score": -1.03
+   },
+   "score": -1.03,
+   "lowband_cov": 0.375,
+   "lowband_pts": 24
+  },
+  "group": "Human",
+  "name": "Annen-Polka"
+ },
+ {
+  "path": "/mnt/user-data/uploads/644d3250-Kreisler__Liebesfreud__-____Kyung-Wha_Chung.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.059147095911681,
+    "z": -0.7595369219779968,
+    "seg_z": [
+     -1.67,
+     0.87,
+     -0.36,
+     -1.0,
+     -0.61,
+     -0.96,
+     0.68,
+     -0.33
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.154,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 6,
+   "best": null,
+   "score": 0.0
+  },
+  "group": "Human",
+  "name": "Liebesfreud"
+ },
+ {
+  "path": "/mnt/user-data/uploads/e755ea7e-trusted.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 282.9,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0373264349779776,
+    "z": 3.2437174320220947,
+    "seg_z": [
+     0.92,
+     0.62,
+     2.89,
+     1.1,
+     1.95,
+     4.06,
+     3.56,
+     2.21
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.769,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 62,
+   "best": {
+    "D": 622.41,
+    "matched": 6,
+    "lattice_pts": 20,
+    "chance": 0.8,
+    "score": -0.17
+   },
+   "score": -0.17,
+   "lowband_cov": 1.0,
+   "lowband_pts": 4
+  },
+  "group": "Human",
+  "name": "trusted"
+ },
+ {
+  "path": "/home/claude/test/kreisler_opus.ogg",
+  "sr": 48000,
+  "bw": 15750,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0577195843446723,
+    "z": -0.44973742961883545,
+    "seg_z": [
+     -2.83,
+     0.36,
+     1.62,
+     -0.06,
+     0.41,
+     -0.68,
+     0.68,
+     -1.95
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.154,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 9,
+   "best": null,
+   "score": 0.0
+  },
+  "group": "Human-codec",
+  "name": "Liebesfreud→Opus"
+ },
+ {
+  "path": "/home/claude/test/annen_opus.ogg",
+  "sr": 48000,
+  "bw": 16000,
+  "duration": 188.7,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9968476313694424,
+    "z": 0.08055032789707184,
+    "seg_z": [
+     -1.76,
+     -0.96,
+     -0.21,
+     0.55,
+     -0.69,
+     0.53,
+     1.07,
+     -0.58
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.357,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 51,
+   "best": {
+    "D": 222.92,
+    "matched": 9,
+    "lattice_pts": 57,
+    "chance": 2.01,
+    "score": -0.26
+   },
+   "score": -0.26,
+   "lowband_cov": 0.583,
+   "lowband_pts": 12
+  },
+  "group": "Human-codec",
+  "name": "Annen→Opus"
+ },
+ {
+  "path": "/home/claude/test/kreisler_mp3_48k.mp3",
+  "sr": 48000,
+  "bw": 15750,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0343958586165152,
+    "z": -0.7444713711738586,
+    "seg_z": [
+     -1.33,
+     -2.47,
+     -0.28,
+     0.14,
+     0.39,
+     -0.55,
+     -0.52,
+     -0.4
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.0,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 11,
+   "best": null,
+   "score": 0.0
+  },
+  "group": "Human-codec",
+  "name": "Liebesfreud→MP3 48k"
+ },
+ {
+  "path": "/home/claude/test/abae_pitch+2pct.ogg",
+  "sr": 48000,
+  "bw": 20500,
+  "duration": 254.7,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0198706296410793,
+    "z": 8.365875244140625,
+    "seg_z": [
+     5.21,
+     6.77,
+     7.0,
+     7.75,
+     8.03,
+     6.81,
+     6.53,
+     8.8
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.231,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 84,
+   "best": {
+    "D": 101.98,
+    "matched": 55,
+    "lattice_pts": 169,
+    "chance": 7.24,
+    "score": 24.93
+   },
+   "score": 24.93,
+   "lowband_cov": 0.222,
+   "lowband_pts": 27
+  },
+  "group": "Suno-mod",
+  "name": "아배 피치 +2%"
+ },
+ {
+  "path": "/home/claude/test/abae_speed-5pct.mp3",
+  "sr": 48000,
+  "bw": 19000,
+  "duration": 273.5,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9499378551136382,
+    "z": 3.927093029022217,
+    "seg_z": [
+     3.31,
+     3.79,
+     3.84,
+     3.98,
+     3.83,
+     3.64,
+     3.67,
+     3.96
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.214,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 85,
+   "best": {
+    "D": 190.03,
+    "matched": 41,
+    "lattice_pts": 83,
+    "chance": 3.93,
+    "score": 22.87
+   },
+   "score": 22.87,
+   "lowband_cov": 0.214,
+   "lowband_pts": 14
+  },
+  "group": "Suno-mod",
+  "name": "아배 배속 -5%"
+ },
+ {
+  "path": "/home/claude/test/bamboo_speed+7pct.mp3",
+  "sr": 48000,
+  "bw": 18750,
+  "duration": 161.1,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.06982660060976,
+    "z": 9.263731002807617,
+    "seg_z": [
+     8.84,
+     7.49,
+     9.43,
+     7.29,
+     8.53,
+     7.1,
+     8.15,
+     7.51
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.692,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 54,
+   "best": {
+    "D": 214.06,
+    "matched": 25,
+    "lattice_pts": 72,
+    "chance": 2.22,
+    "score": 13.54
+   },
+   "score": 13.54,
+   "lowband_cov": 0.692,
+   "lowband_pts": 13
+  },
+  "group": "Suno-mod",
+  "name": "Bamboo 배속 +7%"
+ },
+ {
+  "path": "/home/claude/test/kitchen_tempo+6pct.mp3",
+  "sr": 48000,
+  "bw": 18250,
+  "duration": 165.9,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9998868384401064,
+    "z": 4.626177787780762,
+    "seg_z": [
+     3.76,
+     3.6,
+     3.72,
+     4.38,
+     4.02,
+     4.78,
+     4.97,
+     4.98
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.214,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 16,
+   "best": {
+    "D": 100.02,
+    "matched": 12,
+    "lattice_pts": 150,
+    "chance": 1.41,
+    "score": 3.54
+   },
+   "score": 3.54,
+   "lowband_cov": 0.148,
+   "lowband_pts": 27
+  },
+  "group": "Suno-mod",
+  "name": "Kitchen 템포 +6%"
+ },
+ {
+  "path": "/home/claude/test/abae_aac160.m4a",
+  "sr": 48000,
+  "bw": 18250,
+  "duration": 259.8,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9998868384401064,
+    "z": 7.06030797958374,
+    "seg_z": [
+     4.46,
+     6.53,
+     5.94,
+     7.48,
+     6.67,
+     5.9,
+     6.1,
+     7.61
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.286,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 81,
+   "best": {
+    "D": 100.02,
+    "matched": 55,
+    "lattice_pts": 150,
+    "chance": 7.12,
+    "score": 25.33
+   },
+   "score": 25.33,
+   "lowband_cov": 0.222,
+   "lowband_pts": 27
+  },
+  "group": "Suno-mod",
+  "name": "아배 AAC 160k"
+ },
+ {
+  "path": "/home/claude/test/kitchen_44k_128k.mp3",
+  "sr": 44100,
+  "bw": 16750,
+  "duration": 175.8,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.999771053233028,
+    "z": 7.228071689605713,
+    "seg_z": [
+     5.52,
+     4.66,
+     6.39,
+     5.97,
+     6.45,
+     7.12,
+     6.77,
+     7.65
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.357,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 31,
+   "best": {
+    "D": 100.02,
+    "matched": 21,
+    "lattice_pts": 135,
+    "chance": 2.5,
+    "score": 8.46
+   },
+   "score": 8.46,
+   "lowband_cov": 0.222,
+   "lowband_pts": 27
+  },
+  "group": "Suno-mod",
+  "name": "Kitchen 44.1k MP3 128k"
+ },
+ {
+  "path": "/home/claude/test/kreisler+encodec-30dB.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.999826257205685,
+    "z": 4.010965347290039,
+    "seg_z": [
+     3.69,
+     3.91,
+     4.28,
+     4.09,
+     4.12,
+     3.92,
+     3.88,
+     3.7
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.143,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 25,
+   "best": {
+    "D": 600.13,
+    "matched": 20,
+    "lattice_pts": 21,
+    "chance": 0.34,
+    "score": 24.09
+   },
+   "score": 24.09,
+   "lowband_cov": 0.0,
+   "lowband_pts": 4
+  },
+  "group": "Inject",
+  "name": "kreisler + encodec -30dB"
+ },
+ {
+  "path": "/home/claude/test/kreisler+encodec-40dB.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.999826257205685,
+    "z": 3.454694986343384,
+    "seg_z": [
+     3.15,
+     3.32,
+     3.84,
+     3.58,
+     3.68,
+     3.35,
+     3.49,
+     3.08
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.143,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 20,
+   "best": {
+    "D": 600.01,
+    "matched": 14,
+    "lattice_pts": 21,
+    "chance": 0.27,
+    "score": 15.14
+   },
+   "score": 15.14,
+   "lowband_cov": 0.0,
+   "lowband_pts": 4
+  },
+  "group": "Inject",
+  "name": "kreisler + encodec -40dB"
+ },
+ {
+  "path": "/home/claude/test/kreisler+dac-30dB.mp3",
+  "sr": 44100,
+  "bw": 20250,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9841899671052389,
+    "z": 1.440231442451477,
+    "seg_z": [
+     1.81,
+     1.57,
+     1.71,
+     1.36,
+     1.19,
+     1.46,
+     1.4,
+     1.57
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.5,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 29,
+   "best": {
+    "D": 689.19,
+    "matched": 24,
+    "lattice_pts": 24,
+    "chance": 0.34,
+    "score": 31.18
+   },
+   "score": 31.18,
+   "lowband_cov": 0.75,
+   "lowband_pts": 4
+  },
+  "group": "Inject",
+  "name": "kreisler + dac -30dB"
+ },
+ {
+  "path": "/home/claude/test/kreisler+dac-40dB.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9845387282880604,
+    "z": 1.6915779113769531,
+    "seg_z": [
+     2.27,
+     1.97,
+     1.46,
+     1.69,
+     1.2,
+     1.33,
+     1.77,
+     1.92
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.429,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 23,
+   "best": {
+    "D": 689.23,
+    "matched": 18,
+    "lattice_pts": 18,
+    "chance": 0.27,
+    "score": 22.27
+   },
+   "score": 22.27,
+   "lowband_cov": 0.25,
+   "lowband_pts": 4
+  },
+  "group": "Inject",
+  "name": "kreisler + dac -40dB"
+ },
+ {
+  "path": "/home/claude/test/trusted+encodec-30dB.mp3",
+  "sr": 44100,
+  "bw": 17250,
+  "duration": 282.9,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9999245432625533,
+    "z": 5.254993915557861,
+    "seg_z": [
+     4.32,
+     3.97,
+     4.64,
+     4.64,
+     5.06,
+     5.08,
+     5.02,
+     4.85
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.143,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 70,
+   "best": {
+    "D": 599.98,
+    "matched": 16,
+    "lattice_pts": 23,
+    "chance": 0.94,
+    "score": 10.19
+   },
+   "score": 10.19,
+   "lowband_cov": 0.0,
+   "lowband_pts": 5
+  },
+  "group": "Inject",
+  "name": "trusted + encodec -30dB"
+ },
+ {
+  "path": "/home/claude/test/trusted+encodec-40dB.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 282.9,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0373264349779776,
+    "z": 2.6771883964538574,
+    "seg_z": [
+     -1.55,
+     -0.93,
+     2.34,
+     0.71,
+     2.02,
+     4.26,
+     3.31,
+     1.83
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.769,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 65,
+   "best": {
+    "D": 622.41,
+    "matched": 7,
+    "lattice_pts": 20,
+    "chance": 0.84,
+    "score": 0.65
+   },
+   "score": 0.65,
+   "lowband_cov": 1.0,
+   "lowband_pts": 4
+  },
+  "group": "Inject",
+  "name": "trusted + encodec -40dB"
+ },
+ {
+  "path": "/home/claude/test/trusted+dac-30dB.mp3",
+  "sr": 44100,
+  "bw": 20000,
+  "duration": 282.9,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9845410497055888,
+    "z": 2.563720464706421,
+    "seg_z": [
+     1.75,
+     0.94,
+     2.4,
+     0.59,
+     0.38,
+     2.34,
+     2.98,
+     2.79
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.0,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 63,
+   "best": {
+    "D": 689.19,
+    "matched": 15,
+    "lattice_pts": 24,
+    "chance": 0.74,
+    "score": 10.4
+   },
+   "score": 10.4,
+   "lowband_cov": 0.25,
+   "lowband_pts": 4
+  },
+  "group": "Inject",
+  "name": "trusted + dac -30dB"
+ },
+ {
+  "path": "/home/claude/test/trusted+dac-40dB.mp3",
+  "sr": 44100,
+  "bw": 18750,
+  "duration": 282.9,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9843602622427466,
+    "z": 1.277117133140564,
+    "seg_z": [
+     2.0,
+     1.46,
+     1.18,
+     -0.3,
+     -0.9,
+     0.17,
+     2.89,
+     1.12
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.0,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 64,
+   "best": {
+    "D": 689.22,
+    "matched": 7,
+    "lattice_pts": 22,
+    "chance": 0.75,
+    "score": 0.89
+   },
+   "score": 0.89,
+   "lowband_cov": 0.25,
+   "lowband_pts": 4
+  },
+  "group": "Inject",
+  "name": "trusted + dac -40dB"
+ },
+ {
+  "path": "/home/claude/test/kreisler+drone-20dB.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 195.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0999138396920132,
+    "z": 3.4304823875427246,
+    "seg_z": [
+     3.47,
+     3.48,
+     3.44,
+     3.43,
+     3.48,
+     3.38,
+     3.43,
+     3.48
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 1.0,
+    "lowband_pts": 12
+   }
+  ],
+  "scan": {
+   "n_lines": 34,
+   "best": {
+    "D": 220.09,
+    "matched": 27,
+    "lattice_pts": 57,
+    "chance": 1.25,
+    "score": 22.07
+   },
+   "score": 22.07,
+   "lowband_cov": 1.0,
+   "lowband_pts": 12
+  },
+  "group": "Drone",
+  "name": "kreisler + drone -20dB"
+ },
+ {
+  "path": "/home/claude/test/trusted+drone-20dB.mp3",
+  "sr": 44100,
+  "bw": 15750,
+  "duration": 282.9,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0999138396920132,
+    "z": 4.989520072937012,
+    "seg_z": [
+     3.88,
+     3.88,
+     4.24,
+     5.02,
+     2.52,
+     3.79,
+     4.47,
+     1.15
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 1.0,
+    "lowband_pts": 12
+   }
+  ],
+  "scan": {
+   "n_lines": 83,
+   "best": {
+    "D": 220.02,
+    "matched": 26,
+    "lattice_pts": 57,
+    "chance": 3.05,
+    "score": 11.41
+   },
+   "score": 11.41,
+   "lowband_cov": 1.0,
+   "lowband_pts": 12
+  },
+  "group": "Drone",
+  "name": "trusted + drone -20dB"
+ },
+ {
+  "path": "/mnt/user-data/uploads/50af8348-_____.mp3",
+  "sr": 44100,
+  "bw": 15000,
+  "duration": 204.3,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 1.0006622314453124,
+    "z": 3.5980775356292725,
+    "seg_z": [
+     2.73,
+     2.76,
+     2.86,
+     3.04,
+     3.27,
+     1.8,
+     3.11,
+     3.99
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.154,
+    "lowband_pts": 13
+   }
+  ],
+  "scan": {
+   "n_lines": 9,
+   "best": null,
+   "score": 0.0
+  },
+  "group": "Suno-mastered",
+  "name": "꿈꾸던어른"
+ },
+ {
+  "path": "/mnt/user-data/uploads/2021e2e7-______-___________Official_MV.mp3",
+  "sr": 44100,
+  "bw": 16000,
+  "duration": 162.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.924944912855792,
+    "z": 0.5682353377342224,
+    "seg_z": [
+     2.22,
+     -0.27,
+     1.64,
+     1.67,
+     0.82,
+     1.91,
+     -1.32,
+     0.01
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.467,
+    "lowband_pts": 15
+   }
+  ],
+  "scan": {
+   "n_lines": 93,
+   "best": {
+    "D": 242.43,
+    "matched": 11,
+    "lattice_pts": 52,
+    "chance": 3.1,
+    "score": -0.48
+   },
+   "score": -0.48,
+   "lowband_cov": 0.0,
+   "lowband_pts": 11
+  },
+  "group": "Human",
+  "name": "국악딴따라"
+ },
+ {
+  "path": "/mnt/user-data/uploads/80438ca6-____________KageBow_-_Pioneer.mp3",
+  "sr": 44100,
+  "bw": 16000,
+  "duration": 147.3,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9999082334481976,
+    "z": 3.3806042671203613,
+    "seg_z": [
+     2.09,
+     2.6,
+     2.11,
+     3.38,
+     3.46,
+     3.25,
+     3.59,
+     3.81
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.071,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 3,
+   "best": null,
+   "score": 0.0
+  },
+  "group": "Suno-diluted",
+  "name": "KageBow - Pioneer"
+ },
+ {
+  "path": "/mnt/user-data/uploads/58ed1a9d-Daft_Punk_-_Around_The_World_Official_Music_Video_Remastered.mp3",
+  "sr": 44100,
+  "bw": 16500,
+  "duration": 241.7,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9945816040038782,
+    "z": 0.29540714621543884,
+    "seg_z": [
+     0.04,
+     0.61,
+     -0.27,
+     -1.25,
+     0.63,
+     0.1,
+     -0.88,
+     0.3
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.357,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 22,
+   "best": {
+    "D": 344.47,
+    "matched": 5,
+    "lattice_pts": 39,
+    "chance": 0.52,
+    "score": -0.21
+   },
+   "score": -0.21,
+   "lowband_cov": 0.0,
+   "lowband_pts": 8
+  },
+  "group": "Human",
+  "name": "Daft Punk"
+ },
+ {
+  "path": "/mnt/user-data/uploads/6a352440-Jeff_Mills_-_The_Bells.mp3",
+  "sr": 44100,
+  "bw": 13500,
+  "duration": 289.2,
+  "analysis_params": {
+   "NFFT": 16384,
+   "HOP": 8192,
+   "QUIET_PCT": 30,
+   "ENV_BINS": 41,
+   "NSEG": 8,
+   "F_LO": 3000.0,
+   "BW_DROP_DB": 40.0,
+   "CATALOG": {
+    "Suno (2026-11~12 samples)": 200.0
+   },
+   "SPEED_MIN": 0.9,
+   "SPEED_MAX": 1.1,
+   "LINE_DB": 2.0,
+   "MIN_SEG_FRAC": 0.625,
+   "D_MIN": 100.0,
+   "D_MAX": 6000.0,
+   "TOL_BINS": 1.5,
+   "MIN_MATCH": 5,
+   "DRONE_BAND": [
+    300.0,
+    3000.0
+   ]
+  },
+  "catalog": [
+   {
+    "base": 200.0,
+    "speed": 0.9501625754616511,
+    "z": 0.5419424176216125,
+    "seg_z": [
+     0.38,
+     0.63,
+     1.06,
+     -0.15,
+     0.08,
+     -0.82,
+     0.0,
+     -0.17
+    ],
+    "name": "Suno (2026-11~12 samples)",
+    "lowband_cov": 0.0,
+    "lowband_pts": 14
+   }
+  ],
+  "scan": {
+   "n_lines": 133,
+   "best": {
+    "D": 291.76,
+    "matched": 11,
+    "lattice_pts": 35,
+    "chance": 3.68,
+    "score": -1.0
+   },
+   "score": -1.0,
+   "lowband_cov": 0.0,
+   "lowband_pts": 9
+  },
+  "group": "Human",
+  "name": "Jeff Mills"
+ }
+]
