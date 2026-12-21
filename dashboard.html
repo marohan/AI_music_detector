@@ -28,6 +28,8 @@
     --c-manual-bg: rgba(6, 182, 212, 0.16);
     --c-pass: #10b981;
     --c-pass-bg: rgba(16, 185, 129, 0.16);
+    --c-c2pa: #3b82f6;
+    --c-c2pa-bg: rgba(59, 130, 246, 0.18);
 
     --radius: 12px;
     --radius-sm: 8px;
@@ -485,6 +487,70 @@
   .badge-unknown{ background: var(--c-unknown-bg);color: #d8b4fe; border: 1px solid rgba(168, 85, 247, 0.45); }
   .badge-manual { background: var(--c-manual-bg); color: #67e8f9; border: 1px solid rgba(6, 182, 212, 0.45); }
   .badge-pass   { background: var(--c-pass-bg);   color: #6ee7b7; border: 1px solid rgba(16, 185, 129, 0.45); }
+  .badge-c2pa   { background: var(--c-c2pa-bg);   color: #93c5fd; border: 1px solid rgba(59, 130, 246, 0.55); }
+
+  .c2pa-toggle-card {
+    background: rgba(59, 130, 246, 0.08);
+    border: 1px solid rgba(59, 130, 246, 0.35);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .c2pa-toggle-card label {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: #bfdbfe;
+    cursor: pointer;
+  }
+  .c2pa-toggle-card .param-desc { color: #94a3b8; }
+
+  .c2pa-panel {
+    margin-top: 14px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .c2pa-panel.detected {
+    border-color: rgba(59, 130, 246, 0.5);
+    background: rgba(59, 130, 246, 0.07);
+  }
+  .c2pa-panel h4 {
+    margin: 0 0 8px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .c2pa-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 6px 18px;
+    font-size: 12px;
+  }
+  @media (max-width: 780px) { .c2pa-grid { grid-template-columns: 1fr; } }
+  .c2pa-kv {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 4px 0;
+    border-bottom: 1px solid rgba(36, 48, 71, 0.55);
+  }
+  .c2pa-kv > span:first-child { color: var(--text-muted); white-space: nowrap; }
+  .c2pa-kv > span:last-child { text-align: right; font-family: var(--font-mono); word-break: break-word; }
+  .c2pa-note {
+    margin-top: 8px;
+    font-size: 11px;
+    color: var(--text-dim);
+  }
 
   .group-chip {
     display: inline-block;
@@ -543,11 +609,12 @@
   /* Pipeline Flow */
   .flow-bar {
     display: grid;
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(4, 1fr);
     gap: 10px;
     margin-top: 14px;
   }
-  @media (max-width: 720px) { .flow-bar { grid-template-columns: 1fr; } }
+  @media (max-width: 900px) { .flow-bar { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 600px) { .flow-bar { grid-template-columns: 1fr; } }
   .flow-step {
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -558,6 +625,10 @@
   .flow-step.hit {
     border-color: var(--accent);
     background: rgba(56, 189, 248, 0.08);
+  }
+  .flow-step.c2pa-hit {
+    border-color: var(--c-c2pa);
+    background: var(--c-c2pa-bg);
   }
   .flow-step.warn {
     border-color: var(--c-manual);
@@ -825,6 +896,11 @@
       <button class="preset-btn" data-preset="conservative">보수 (오탐 최소)</button>
     </div>
 
+    <div class="c2pa-toggle-card">
+      <label><input type="checkbox" id="chkUseC2paStage0" checked> 0단계 C2PA AI 선언 우선 판정</label>
+      <div class="param-desc">업로드 음원 내부에 C2PA AI 생성 선언(Google, Suno 등)이 있으면 격자 검출 여부와 관계없이 <code>C2PA AI 확인</code>으로 우선 판정합니다. 해제하면 음향 격자 결과만 표시합니다.</div>
+    </div>
+
     <div id="decisionParamsContainer"></div>
 
     <details class="adv-box" id="advancedParamsBox">
@@ -886,8 +962,11 @@
         <div style="text-align:right; font-size:12px; color:var(--text-muted);" id="heroSourceTag"></div>
       </div>
 
-      <!-- 3-step pipeline flow -->
+      <!-- 4-step pipeline flow -->
       <div class="flow-bar" id="flowBar"></div>
+
+      <!-- Stage 0 C2PA Detail Panel (shown for uploaded audio) -->
+      <div class="c2pa-panel hidden" id="c2paPanel"></div>
 
       <!-- Residual Spectrum (only when uploaded audio has visual data) -->
       <div class="spectrum-box hidden" id="spectrumBox">
@@ -1012,6 +1091,414 @@
 <div id="toast" class="toast hidden"></div>
 
 <script id="embedded-cache" type="application/json">[{"path": "/mnt/user-data/uploads/9a71e8e5-__________.m4a", "sr": 48000, "bw": 20500, "duration": 259.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.000073483910883, "z": 7.557271957397461, "seg_z": [5.0, 7.12, 7.1, 7.55, 6.67, 6.45, 6.32, 7.59], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.231, "lowband_pts": 13}], "scan": {"n_lines": 109, "best": {"D": 100.02, "matched": 73, "lattice_pts": 172, "chance": 9.58, "score": 34.14}, "score": 34.14, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno", "name": "아배 오시는 고갯길"}, {"path": "/mnt/user-data/uploads/994b07c3-Bamboo_Flute_at_Dusk.m4a", "sr": 48000, "bw": 20000, "duration": 172.3, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9999365482233543, "z": 9.839859962463379, "seg_z": [7.89, 7.12, 9.41, 7.7, 13.17, 9.35, 8.16, 9.27], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.643, "lowband_pts": 14}], "scan": {"n_lines": 65, "best": {"D": 100.02, "matched": 46, "lattice_pts": 167, "chance": 5.71, "score": 21.39}, "score": 21.39, "lowband_cov": 0.444, "lowband_pts": 27}, "group": "Suno", "name": "Bamboo Flute"}, {"path": "/mnt/user-data/uploads/99057a2a-Kitchen_Jamboree.mp3", "sr": 48000, "bw": 18250, "duration": 175.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9997644280988808, "z": 5.792158126831055, "seg_z": [5.22, 4.08, 4.9, 5.27, 5.52, 5.63, 5.71, 5.43], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.429, "lowband_pts": 14}], "scan": {"n_lines": 39, "best": {"D": 199.94, "matched": 20, "lattice_pts": 74, "chance": 1.71, "score": 10.49}, "score": 10.49, "lowband_cov": 0.429, "lowband_pts": 14}, "group": "Suno", "name": "Kitchen Jamboree"}, {"path": "/mnt/user-data/uploads/3dab9563-Annen-Polka__Op._117.mp3", "sr": 44100, "bw": 16000, "duration": 188.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.085672444143111, "z": -1.979133129119873, "seg_z": [-0.32, -0.02, 0.75, 0.16, -3.84, -0.32, -1.0, -2.34], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.083, "lowband_pts": 12}], "scan": {"n_lines": 74, "best": {"D": 111.45, "matched": 14, "lattice_pts": 114, "chance": 5.36, "score": -1.03}, "score": -1.03, "lowband_cov": 0.375, "lowband_pts": 24}, "group": "Human", "name": "Annen-Polka"}, {"path": "/mnt/user-data/uploads/644d3250-Kreisler__Liebesfreud__-____Kyung-Wha_Chung.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.059147095911681, "z": -0.7595369219779968, "seg_z": [-1.67, 0.87, -0.36, -1.0, -0.61, -0.96, 0.68, -0.33], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.154, "lowband_pts": 13}], "scan": {"n_lines": 6, "best": null, "score": 0.0}, "group": "Human", "name": "Liebesfreud"}, {"path": "/mnt/user-data/uploads/e755ea7e-trusted.mp3", "sr": 44100, "bw": 15750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0373264349779776, "z": 3.2437174320220947, "seg_z": [0.92, 0.62, 2.89, 1.1, 1.95, 4.06, 3.56, 2.21], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.769, "lowband_pts": 13}], "scan": {"n_lines": 62, "best": {"D": 622.41, "matched": 6, "lattice_pts": 20, "chance": 0.8, "score": -0.17}, "score": -0.17, "lowband_cov": 1.0, "lowband_pts": 4}, "group": "Human", "name": "trusted"}, {"path": "/home/claude/test/kreisler_opus.ogg", "sr": 48000, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0577195843446723, "z": -0.44973742961883545, "seg_z": [-2.83, 0.36, 1.62, -0.06, 0.41, -0.68, 0.68, -1.95], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.154, "lowband_pts": 13}], "scan": {"n_lines": 9, "best": null, "score": 0.0}, "group": "Human-codec", "name": "Liebesfreud→Opus"}, {"path": "/home/claude/test/annen_opus.ogg", "sr": 48000, "bw": 16000, "duration": 188.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9968476313694424, "z": 0.08055032789707184, "seg_z": [-1.76, -0.96, -0.21, 0.55, -0.69, 0.53, 1.07, -0.58], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.357, "lowband_pts": 14}], "scan": {"n_lines": 51, "best": {"D": 222.92, "matched": 9, "lattice_pts": 57, "chance": 2.01, "score": -0.26}, "score": -0.26, "lowband_cov": 0.583, "lowband_pts": 12}, "group": "Human-codec", "name": "Annen→Opus"}, {"path": "/home/claude/test/kreisler_mp3_48k.mp3", "sr": 48000, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0343958586165152, "z": -0.7444713711738586, "seg_z": [-1.33, -2.47, -0.28, 0.14, 0.39, -0.55, -0.52, -0.4], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 13}], "scan": {"n_lines": 11, "best": null, "score": 0.0}, "group": "Human-codec", "name": "Liebesfreud→MP3 48k"}, {"path": "/home/claude/test/abae_pitch+2pct.ogg", "sr": 48000, "bw": 20500, "duration": 254.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0198706296410793, "z": 8.365875244140625, "seg_z": [5.21, 6.77, 7.0, 7.75, 8.03, 6.81, 6.53, 8.8], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.231, "lowband_pts": 13}], "scan": {"n_lines": 84, "best": {"D": 101.98, "matched": 55, "lattice_pts": 169, "chance": 7.24, "score": 24.93}, "score": 24.93, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno-mod", "name": "아배 피치 +2%"}, {"path": "/home/claude/test/abae_speed-5pct.mp3", "sr": 48000, "bw": 19000, "duration": 273.5, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9499378551136382, "z": 3.927093029022217, "seg_z": [3.31, 3.79, 3.84, 3.98, 3.83, 3.64, 3.67, 3.96], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.214, "lowband_pts": 14}], "scan": {"n_lines": 85, "best": {"D": 190.03, "matched": 41, "lattice_pts": 83, "chance": 3.93, "score": 22.87}, "score": 22.87, "lowband_cov": 0.214, "lowband_pts": 14}, "group": "Suno-mod", "name": "아배 배속 -5%"}, {"path": "/home/claude/test/bamboo_speed+7pct.mp3", "sr": 48000, "bw": 18750, "duration": 161.1, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.06982660060976, "z": 9.263731002807617, "seg_z": [8.84, 7.49, 9.43, 7.29, 8.53, 7.1, 8.15, 7.51], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.692, "lowband_pts": 13}], "scan": {"n_lines": 54, "best": {"D": 214.06, "matched": 25, "lattice_pts": 72, "chance": 2.22, "score": 13.54}, "score": 13.54, "lowband_cov": 0.692, "lowband_pts": 13}, "group": "Suno-mod", "name": "Bamboo 배속 +7%"}, {"path": "/home/claude/test/kitchen_tempo+6pct.mp3", "sr": 48000, "bw": 18250, "duration": 165.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9998868384401064, "z": 4.626177787780762, "seg_z": [3.76, 3.6, 3.72, 4.38, 4.02, 4.78, 4.97, 4.98], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.214, "lowband_pts": 14}], "scan": {"n_lines": 16, "best": {"D": 100.02, "matched": 12, "lattice_pts": 150, "chance": 1.41, "score": 3.54}, "score": 3.54, "lowband_cov": 0.148, "lowband_pts": 27}, "group": "Suno-mod", "name": "Kitchen 템포 +6%"}, {"path": "/home/claude/test/abae_aac160.m4a", "sr": 48000, "bw": 18250, "duration": 259.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9998868384401064, "z": 7.06030797958374, "seg_z": [4.46, 6.53, 5.94, 7.48, 6.67, 5.9, 6.1, 7.61], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.286, "lowband_pts": 14}], "scan": {"n_lines": 81, "best": {"D": 100.02, "matched": 55, "lattice_pts": 150, "chance": 7.12, "score": 25.33}, "score": 25.33, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno-mod", "name": "아배 AAC 160k"}, {"path": "/home/claude/test/kitchen_44k_128k.mp3", "sr": 44100, "bw": 16750, "duration": 175.8, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.999771053233028, "z": 7.228071689605713, "seg_z": [5.52, 4.66, 6.39, 5.97, 6.45, 7.12, 6.77, 7.65], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.357, "lowband_pts": 14}], "scan": {"n_lines": 31, "best": {"D": 100.02, "matched": 21, "lattice_pts": 135, "chance": 2.5, "score": 8.46}, "score": 8.46, "lowband_cov": 0.222, "lowband_pts": 27}, "group": "Suno-mod", "name": "Kitchen 44.1k MP3 128k"}, {"path": "/home/claude/test/kreisler+encodec-30dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.999826257205685, "z": 4.010965347290039, "seg_z": [3.69, 3.91, 4.28, 4.09, 4.12, 3.92, 3.88, 3.7], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.143, "lowband_pts": 14}], "scan": {"n_lines": 25, "best": {"D": 600.13, "matched": 20, "lattice_pts": 21, "chance": 0.34, "score": 24.09}, "score": 24.09, "lowband_cov": 0.0, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + encodec -30dB"}, {"path": "/home/claude/test/kreisler+encodec-40dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.999826257205685, "z": 3.454694986343384, "seg_z": [3.15, 3.32, 3.84, 3.58, 3.68, 3.35, 3.49, 3.08], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.143, "lowband_pts": 14}], "scan": {"n_lines": 20, "best": {"D": 600.01, "matched": 14, "lattice_pts": 21, "chance": 0.27, "score": 15.14}, "score": 15.14, "lowband_cov": 0.0, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + encodec -40dB"}, {"path": "/home/claude/test/kreisler+dac-30dB.mp3", "sr": 44100, "bw": 20250, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9841899671052389, "z": 1.440231442451477, "seg_z": [1.81, 1.57, 1.71, 1.36, 1.19, 1.46, 1.4, 1.57], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.5, "lowband_pts": 14}], "scan": {"n_lines": 29, "best": {"D": 689.19, "matched": 24, "lattice_pts": 24, "chance": 0.34, "score": 31.18}, "score": 31.18, "lowband_cov": 0.75, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + dac -30dB"}, {"path": "/home/claude/test/kreisler+dac-40dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9845387282880604, "z": 1.6915779113769531, "seg_z": [2.27, 1.97, 1.46, 1.69, 1.2, 1.33, 1.77, 1.92], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.429, "lowband_pts": 14}], "scan": {"n_lines": 23, "best": {"D": 689.23, "matched": 18, "lattice_pts": 18, "chance": 0.27, "score": 22.27}, "score": 22.27, "lowband_cov": 0.25, "lowband_pts": 4}, "group": "Inject", "name": "kreisler + dac -40dB"}, {"path": "/home/claude/test/trusted+encodec-30dB.mp3", "sr": 44100, "bw": 17250, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9999245432625533, "z": 5.254993915557861, "seg_z": [4.32, 3.97, 4.64, 4.64, 5.06, 5.08, 5.02, 4.85], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.143, "lowband_pts": 14}], "scan": {"n_lines": 70, "best": {"D": 599.98, "matched": 16, "lattice_pts": 23, "chance": 0.94, "score": 10.19}, "score": 10.19, "lowband_cov": 0.0, "lowband_pts": 5}, "group": "Inject", "name": "trusted + encodec -30dB"}, {"path": "/home/claude/test/trusted+encodec-40dB.mp3", "sr": 44100, "bw": 15750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0373264349779776, "z": 2.6771883964538574, "seg_z": [-1.55, -0.93, 2.34, 0.71, 2.02, 4.26, 3.31, 1.83], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.769, "lowband_pts": 13}], "scan": {"n_lines": 65, "best": {"D": 622.41, "matched": 7, "lattice_pts": 20, "chance": 0.84, "score": 0.65}, "score": 0.65, "lowband_cov": 1.0, "lowband_pts": 4}, "group": "Inject", "name": "trusted + encodec -40dB"}, {"path": "/home/claude/test/trusted+dac-30dB.mp3", "sr": 44100, "bw": 20000, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9845410497055888, "z": 2.563720464706421, "seg_z": [1.75, 0.94, 2.4, 0.59, 0.38, 2.34, 2.98, 2.79], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 14}], "scan": {"n_lines": 63, "best": {"D": 689.19, "matched": 15, "lattice_pts": 24, "chance": 0.74, "score": 10.4}, "score": 10.4, "lowband_cov": 0.25, "lowband_pts": 4}, "group": "Inject", "name": "trusted + dac -30dB"}, {"path": "/home/claude/test/trusted+dac-40dB.mp3", "sr": 44100, "bw": 18750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9843602622427466, "z": 1.277117133140564, "seg_z": [2.0, 1.46, 1.18, -0.3, -0.9, 0.17, 2.89, 1.12], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 14}], "scan": {"n_lines": 64, "best": {"D": 689.22, "matched": 7, "lattice_pts": 22, "chance": 0.75, "score": 0.89}, "score": 0.89, "lowband_cov": 0.25, "lowband_pts": 4}, "group": "Inject", "name": "trusted + dac -40dB"}, {"path": "/home/claude/test/kreisler+drone-20dB.mp3", "sr": 44100, "bw": 15750, "duration": 195.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0999138396920132, "z": 3.4304823875427246, "seg_z": [3.47, 3.48, 3.44, 3.43, 3.48, 3.38, 3.43, 3.48], "name": "Suno (2026-11~12 samples)", "lowband_cov": 1.0, "lowband_pts": 12}], "scan": {"n_lines": 34, "best": {"D": 220.09, "matched": 27, "lattice_pts": 57, "chance": 1.25, "score": 22.07}, "score": 22.07, "lowband_cov": 1.0, "lowband_pts": 12}, "group": "Drone", "name": "kreisler + drone -20dB"}, {"path": "/home/claude/test/trusted+drone-20dB.mp3", "sr": 44100, "bw": 15750, "duration": 282.9, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0999138396920132, "z": 4.989520072937012, "seg_z": [3.88, 3.88, 4.24, 5.02, 2.52, 3.79, 4.47, 1.15], "name": "Suno (2026-11~12 samples)", "lowband_cov": 1.0, "lowband_pts": 12}], "scan": {"n_lines": 83, "best": {"D": 220.02, "matched": 26, "lattice_pts": 57, "chance": 3.05, "score": 11.41}, "score": 11.41, "lowband_cov": 1.0, "lowband_pts": 12}, "group": "Drone", "name": "trusted + drone -20dB"}, {"path": "/mnt/user-data/uploads/50af8348-_____.mp3", "sr": 44100, "bw": 15000, "duration": 204.3, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 1.0006622314453124, "z": 3.5980775356292725, "seg_z": [2.73, 2.76, 2.86, 3.04, 3.27, 1.8, 3.11, 3.99], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.154, "lowband_pts": 13}], "scan": {"n_lines": 9, "best": null, "score": 0.0}, "group": "Suno-mastered", "name": "꿈꾸던어른"}, {"path": "/mnt/user-data/uploads/2021e2e7-______-___________Official_MV.mp3", "sr": 44100, "bw": 16000, "duration": 162.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.924944912855792, "z": 0.5682353377342224, "seg_z": [2.22, -0.27, 1.64, 1.67, 0.82, 1.91, -1.32, 0.01], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.467, "lowband_pts": 15}], "scan": {"n_lines": 93, "best": {"D": 242.43, "matched": 11, "lattice_pts": 52, "chance": 3.1, "score": -0.48}, "score": -0.48, "lowband_cov": 0.0, "lowband_pts": 11}, "group": "Human", "name": "국악딴따라"}, {"path": "/mnt/user-data/uploads/80438ca6-____________KageBow_-_Pioneer.mp3", "sr": 44100, "bw": 16000, "duration": 147.3, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9999082334481976, "z": 3.3806042671203613, "seg_z": [2.09, 2.6, 2.11, 3.38, 3.46, 3.25, 3.59, 3.81], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.071, "lowband_pts": 14}], "scan": {"n_lines": 3, "best": null, "score": 0.0}, "group": "Suno-diluted", "name": "KageBow - Pioneer"}, {"path": "/mnt/user-data/uploads/58ed1a9d-Daft_Punk_-_Around_The_World_Official_Music_Video_Remastered.mp3", "sr": 44100, "bw": 16500, "duration": 241.7, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9945816040038782, "z": 0.29540714621543884, "seg_z": [0.04, 0.61, -0.27, -1.25, 0.63, 0.1, -0.88, 0.3], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.357, "lowband_pts": 14}], "scan": {"n_lines": 22, "best": {"D": 344.47, "matched": 5, "lattice_pts": 39, "chance": 0.52, "score": -0.21}, "score": -0.21, "lowband_cov": 0.0, "lowband_pts": 8}, "group": "Human", "name": "Daft Punk"}, {"path": "/mnt/user-data/uploads/6a352440-Jeff_Mills_-_The_Bells.mp3", "sr": 44100, "bw": 13500, "duration": 289.2, "analysis_params": {"NFFT": 16384, "HOP": 8192, "QUIET_PCT": 30, "ENV_BINS": 41, "NSEG": 8, "F_LO": 3000.0, "BW_DROP_DB": 40.0, "CATALOG": {"Suno (2026-11~12 samples)": 200.0}, "SPEED_MIN": 0.9, "SPEED_MAX": 1.1, "LINE_DB": 2.0, "MIN_SEG_FRAC": 0.625, "D_MIN": 100.0, "D_MAX": 6000.0, "TOL_BINS": 1.5, "MIN_MATCH": 5, "DRONE_BAND": [300.0, 3000.0]}, "catalog": [{"base": 200.0, "speed": 0.9501625754616511, "z": 0.5419424176216125, "seg_z": [0.38, 0.63, 1.06, -0.15, 0.08, -0.82, 0.0, -0.17], "name": "Suno (2026-11~12 samples)", "lowband_cov": 0.0, "lowband_pts": 14}], "scan": {"n_lines": 133, "best": {"D": 291.76, "matched": 11, "lattice_pts": 35, "chance": 3.68, "score": -1.0}, "score": -1.0, "lowband_cov": 0.0, "lowband_pts": 9}, "group": "Human", "name": "Jeff Mills"}]</script>
+
+<script id="c2pa-engine-src">
+// === C2PA_ENGINE_START ===
+function c2paDecodeUtf8(bytes, start, end) {
+  let s = "";
+  for (let i = start; i < end; ) {
+    const b = bytes[i++];
+    if (b < 0x80) {
+      s += String.fromCharCode(b);
+    } else if ((b & 0xe0) === 0xc0 && i < end) {
+      s += String.fromCharCode(((b & 0x1f) << 6) | (bytes[i++] & 0x3f));
+    } else if ((b & 0xf0) === 0xe0 && i + 1 < end) {
+      s += String.fromCharCode(((b & 0x0f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f));
+    } else if ((b & 0xf8) === 0xf0 && i + 2 < end) {
+      const cp = ((b & 0x07) << 18) | ((bytes[i++] & 0x3f) << 12) | ((bytes[i++] & 0x3f) << 6) | (bytes[i++] & 0x3f);
+      const u = cp - 0x10000;
+      s += String.fromCharCode(0xd800 + (u >> 10), 0xdc00 + (u & 0x3ff));
+    }
+  }
+  return s;
+}
+
+function c2paAscii4(u8, pos) {
+  return String.fromCharCode(u8[pos], u8[pos + 1], u8[pos + 2], u8[pos + 3]);
+}
+
+function c2paReadU32BE(u8, pos) {
+  return ((u8[pos] << 24) | (u8[pos + 1] << 16) | (u8[pos + 2] << 8) | u8[pos + 3]) >>> 0;
+}
+
+function decodeCborValue(u8, startPos) {
+  let pos = startPos;
+  const end = u8.length;
+
+  function readArg(ai) {
+    if (ai < 24) return ai;
+    if (ai === 24) {
+      if (pos + 1 > end) throw new Error("CBOR truncated");
+      return u8[pos++];
+    }
+    if (ai === 25) {
+      if (pos + 2 > end) throw new Error("CBOR truncated");
+      const v = (u8[pos] << 8) | u8[pos + 1];
+      pos += 2;
+      return v;
+    }
+    if (ai === 26) {
+      if (pos + 4 > end) throw new Error("CBOR truncated");
+      const v = c2paReadU32BE(u8, pos);
+      pos += 4;
+      return v;
+    }
+    if (ai === 27) {
+      if (pos + 8 > end) throw new Error("CBOR truncated");
+      const hi = c2paReadU32BE(u8, pos);
+      const lo = c2paReadU32BE(u8, pos + 4);
+      pos += 8;
+      return hi * 4294967296 + lo;
+    }
+    if (ai === 31) return null; // indefinite
+    return 0;
+  }
+
+  function readF16() {
+    if (pos + 2 > end) throw new Error("CBOR truncated");
+    const h = (u8[pos] << 8) | u8[pos + 1];
+    pos += 2;
+    const s = (h & 0x8000) ? -1 : 1;
+    const e = (h >> 10) & 0x1f;
+    const m = h & 0x3ff;
+    if (e === 0) return s * Math.pow(2, -14) * (m / 1024);
+    if (e === 31) return m ? NaN : s * Infinity;
+    return s * Math.pow(2, e - 15) * (1 + m / 1024);
+  }
+
+  function parseOne() {
+    if (pos >= end) throw new Error("CBOR EOF");
+    const ib = u8[pos++];
+    const mt = ib >> 5;
+    const ai = ib & 0x1f;
+    if (mt === 0) return readArg(ai);
+    if (mt === 1) return -1 - readArg(ai);
+    if (mt === 2) {
+      const len = readArg(ai);
+      if (len === null) {
+        const chunks = [];
+        let tot = 0;
+        while (pos < end && u8[pos] !== 0xff) {
+          const ch = parseOne();
+          if (ch instanceof Uint8Array) { chunks.push(ch); tot += ch.length; }
+        }
+        if (pos < end) pos++;
+        const out = new Uint8Array(tot);
+        let off = 0;
+        for (const c of chunks) { out.set(c, off); off += c.length; }
+        return out;
+      }
+      if (pos + len > end) throw new Error("CBOR bstr truncated");
+      const sl = u8.subarray(pos, pos + len);
+      pos += len;
+      return sl;
+    }
+    if (mt === 3) {
+      const len = readArg(ai);
+      if (len === null) {
+        let s = "";
+        while (pos < end && u8[pos] !== 0xff) s += String(parseOne());
+        if (pos < end) pos++;
+        return s;
+      }
+      if (pos + len > end) throw new Error("CBOR tstr truncated");
+      const s = c2paDecodeUtf8(u8, pos, pos + len);
+      pos += len;
+      return s;
+    }
+    if (mt === 4) {
+      const len = readArg(ai);
+      const arr = [];
+      if (len === null) {
+        while (pos < end && u8[pos] !== 0xff) arr.push(parseOne());
+        if (pos < end) pos++;
+      } else {
+        for (let i = 0; i < len; i++) arr.push(parseOne());
+      }
+      return arr;
+    }
+    if (mt === 5) {
+      const len = readArg(ai);
+      const obj = {};
+      if (len === null) {
+        while (pos < end && u8[pos] !== 0xff) {
+          const k = parseOne();
+          const v = parseOne();
+          obj[String(k)] = v;
+        }
+        if (pos < end) pos++;
+      } else {
+        for (let i = 0; i < len; i++) {
+          const k = parseOne();
+          const v = parseOne();
+          obj[String(k)] = v;
+        }
+      }
+      return obj;
+    }
+    if (mt === 6) {
+      readArg(ai); // skip tag number
+      return parseOne();
+    }
+    // mt === 7
+    if (ai === 20) return false;
+    if (ai === 21) return true;
+    if (ai === 22) return null;
+    if (ai === 23) return undefined;
+    if (ai === 24) { pos++; return undefined; }
+    if (ai === 25) return readF16();
+    if (ai === 26) {
+      if (pos + 4 > end) throw new Error("CBOR f32 truncated");
+      const dv = new DataView(u8.buffer, u8.byteOffset + pos, 4);
+      pos += 4;
+      return dv.getFloat32(0, false);
+    }
+    if (ai === 27) {
+      if (pos + 8 > end) throw new Error("CBOR f64 truncated");
+      const dv = new DataView(u8.buffer, u8.byteOffset + pos, 8);
+      pos += 8;
+      return dv.getFloat64(0, false);
+    }
+    return undefined;
+  }
+
+  return parseOne();
+}
+
+function parseJumbfBoxes(u8, start, end) {
+  const boxes = [];
+  let pos = start;
+  while (pos + 8 <= end) {
+    let size = c2paReadU32BE(u8, pos);
+    const type = c2paAscii4(u8, pos + 4);
+    let hdrSize = 8;
+    if (size === 1) {
+      if (pos + 16 > end) break;
+      const hi = c2paReadU32BE(u8, pos + 8);
+      const lo = c2paReadU32BE(u8, pos + 12);
+      size = hi * 4294967296 + lo;
+      hdrSize = 16;
+    } else if (size === 0) {
+      size = end - pos;
+    }
+    if (size < hdrSize || pos + size > end) break;
+    boxes.push({ type, start: pos + hdrSize, end: pos + size, size });
+    pos += size;
+  }
+  return boxes;
+}
+
+function parseJumdDesc(u8, box) {
+  if (box.end - box.start < 17) return { descType: "", label: "" };
+  const descType = c2paAscii4(u8, box.start);
+  const toggles = u8[box.start + 16];
+  let p = box.start + 17;
+  let label = "";
+  if (toggles & 0x02) {
+    let z = p;
+    while (z < box.end && u8[z] !== 0) z++;
+    label = c2paDecodeUtf8(u8, p, z);
+  }
+  return { descType, label };
+}
+
+function extractX509Names(u8, start, end) {
+  const orgs = [];
+  const cns = [];
+  const seen = new Set();
+  for (let i = start; i + 8 < end; i++) {
+    // DER OID prefix: 06 03 55 04 (03=CN, 0A=O)
+    if (u8[i] === 0x06 && u8[i + 1] === 0x03 && u8[i + 2] === 0x55 && u8[i + 3] === 0x04) {
+      const attr = u8[i + 4];
+      if (attr !== 0x03 && attr !== 0x0a) continue;
+      const tag = u8[i + 5];
+      if (tag !== 0x0c && tag !== 0x13 && tag !== 0x16 && tag !== 0x14) continue;
+      let len = u8[i + 6];
+      let sStart = i + 7;
+      if (len === 0x81) { len = u8[i + 7]; sStart = i + 8; }
+      else if (len > 0x81) continue;
+      if (len === 0 || sStart + len > end) continue;
+      const val = c2paDecodeUtf8(u8, sStart, sStart + len).trim();
+      if (!val || val.length > 120) continue;
+      const key = attr + ":" + val;
+      if (!seen.has(key)) {
+        seen.add(key);
+        if (attr === 0x0a) orgs.push(val);
+        else cns.push(val);
+      }
+    }
+  }
+  return { orgs, cns };
+}
+
+function inspectC2PA(arrayBuffer) {
+  const empty = {
+    present: false,
+    isAiDeclared: false,
+    aiSourceTypes: [],
+    manifestUrn: null,
+    claimVersion: null,
+    claimGenerator: null,
+    provider: null,
+    signers: [],
+    timestamps: [],
+    actions: [],
+    provenance: null,
+    softBindings: [],
+    watermarkMentioned: false,
+    assertionLabels: [],
+    trustNote: "브라우저 로컬 파싱 (암호학적 서명·인증서 체인 검증은 서버 측 신뢰 저장소에서 별도 수행 필요)"
+  };
+
+  try {
+    const u8 = arrayBuffer instanceof Uint8Array ? arrayBuffer : new Uint8Array(arrayBuffer);
+    // Find top-level C2PA JUMBF superbox ("jumb" containing child "jumd" with descType "c2pa" or "c2ma")
+    let rootBox = null;
+    for (let i = 4; i + 28 < u8.length; i++) {
+      // Fast check for "jumb" followed by u32 + "jumd"
+      if (u8[i] === 0x6a && u8[i + 1] === 0x75 && u8[i + 2] === 0x6d && u8[i + 3] === 0x62 &&
+          u8[i + 8] === 0x6a && u8[i + 9] === 0x75 && u8[i + 10] === 0x6d && u8[i + 11] === 0x64) {
+        const size = c2paReadU32BE(u8, i - 4);
+        if (size < 32 || (i - 4) + size > u8.length) continue;
+        const dType = c2paAscii4(u8, i + 12);
+        if (dType === "c2pa" || dType === "c2ma") {
+          rootBox = { start: i + 4, end: (i - 4) + size, dType };
+          break;
+        }
+      }
+    }
+    if (!rootBox) return empty;
+
+    const info = Object.assign({}, empty, {
+      present: true,
+      aiSourceTypes: [],
+      signers: [],
+      timestamps: [],
+      actions: [],
+      softBindings: [],
+      assertionLabels: []
+    });
+
+    const aiTypeSet = new Set();
+    const signerSet = new Set();
+    const tsaSet = new Set();
+    const labelSet = new Set();
+
+    const AI_SOURCE_RE = /(trainedAlgorithmicMedia|compositeWithTrainedAlgorithmicMedia|algorithmicMedia|compositeSynthetic)/i;
+    const WATERMARK_RE = /(synthid|watermark|워터마크)/i;
+
+    function visitJumb(start, end) {
+      const children = parseJumbfBoxes(u8, start, end);
+      if (!children.length || children[0].type !== "jumd") return;
+      const desc = parseJumdDesc(u8, children[0]);
+
+      if (desc.descType === "c2ma" && desc.label && !info.manifestUrn) {
+        info.manifestUrn = desc.label;
+      }
+      if (desc.descType === "c2cl" && desc.label) {
+        info.claimVersion = desc.label;
+      }
+      if (desc.descType === "c2cs") {
+        const { orgs, cns } = extractX509Names(u8, start, end);
+        for (const o of orgs) signerSet.add(o);
+        for (const c of cns) {
+          if (/time.?stamp|tsa/i.test(c)) tsaSet.add(c);
+          else signerSet.add(c);
+        }
+      }
+
+      for (let i = 1; i < children.length; i++) {
+        const ch = children[i];
+        if (ch.type === "jumb") {
+          visitJumb(ch.start, ch.end);
+        } else if (ch.type === "cbor") {
+          if (desc.label && desc.descType !== "c2cl" && desc.descType !== "c2cs") {
+            labelSet.add(desc.label);
+          }
+          let obj = null;
+          try {
+            obj = decodeCborValue(u8.subarray(ch.start, ch.end), 0);
+          } catch (_) {
+            obj = null;
+          }
+          if (!obj || typeof obj !== "object") continue;
+
+          // Claim (c2pa.claim / c2pa.claim.v2)
+          if (desc.descType === "c2cl") {
+            const cgi = obj.claim_generator_info;
+            const first = Array.isArray(cgi) ? cgi[0] : cgi;
+            if (first && typeof first === "object") {
+              const nm = first.name || "";
+              const ver = first.version || "";
+              info.claimGenerator = (nm + (ver ? " " + ver : "")).trim() || info.claimGenerator;
+            } else if (typeof obj.claim_generator === "string") {
+              info.claimGenerator = obj.claim_generator;
+            }
+            continue;
+          }
+
+          // Actions (c2pa.actions / c2pa.actions.v2)
+          if (Array.isArray(obj.actions)) {
+            for (const act of obj.actions) {
+              if (!act || typeof act !== "object") continue;
+              const dst = typeof act.digitalSourceType === "string" ? act.digitalSourceType : "";
+              const descTxt = typeof act.description === "string" ? act.description : "";
+              const dstShort = dst ? dst.split("/").pop() : "";
+              info.actions.push({
+                action: act.action || "",
+                description: descTxt,
+                digitalSourceType: dstShort || dst
+              });
+              if (AI_SOURCE_RE.test(dst)) {
+                aiTypeSet.add(dstShort || dst);
+              }
+              if (WATERMARK_RE.test(descTxt)) {
+                info.watermarkMentioned = true;
+              }
+            }
+          }
+
+          // Soft binding (e.g. com.suno.fingerprint.v4)
+          if (desc.label && desc.label.indexOf("soft-binding") !== -1 && typeof obj.alg === "string") {
+            info.softBindings.push(obj.alg);
+          }
+
+          // Custom provenance (e.g. com.suno.provenance)
+          if ((desc.label && /provenance/i.test(desc.label)) || obj.providerName || obj.systemName) {
+            info.provenance = {
+              providerName: obj.providerName || null,
+              systemName: obj.systemName || null,
+              systemVersion: obj.systemVersion || null,
+              createdAt: obj.createdAt || null,
+              contentId: obj.contentId || null
+            };
+            if (obj.providerName) info.provider = obj.providerName;
+          }
+        }
+      }
+    }
+
+    visitJumb(rootBox.start, rootBox.end);
+
+    info.aiSourceTypes = Array.from(aiTypeSet);
+    info.isAiDeclared = info.aiSourceTypes.length > 0;
+    info.signers = Array.from(signerSet);
+    info.timestamps = Array.from(tsaSet);
+    info.assertionLabels = Array.from(labelSet);
+    if (!info.provider && info.signers.length) {
+      info.provider = info.signers[0];
+    }
+    if (!info.claimGenerator && info.provenance && info.provenance.systemName) {
+      info.claimGenerator = info.provenance.systemName + (info.provenance.systemVersion ? " " + info.provenance.systemVersion : "");
+    }
+
+    return info;
+  } catch (_) {
+    return empty;
+  }
+}
+// === C2PA_ENGINE_END ===
+</script>
 
 <script id="lattice-engine-src">
 // === LATTICE_ENGINE_START ===
@@ -1894,7 +2381,8 @@ function decide(stats, P) {
       stats: st,
       defaultVerdict: decide(st, makeParams())
     })),
-    uploaded: [], // { id, source:'uploaded', name, fileName, stats, visual, audioUrl, measureMs, defaultVerdict, rawAudio: {x, sr} }
+    uploaded: [], // { id, source:'uploaded', name, fileName, stats, visual, c2pa, audioUrl, measureMs, defaultVerdict, rawAudio: {x, sr} }
+    useC2paStage0: true,
     selectedId: "bench-0",
     groupFilter: "ALL",
     changedOnly: false,
@@ -1912,11 +2400,34 @@ function decide(stats, P) {
   // Helpers
   // ---------------------------------------------------------------------------
   function gradeBadgeClass(grade) {
+    if (grade === "C2PA AI 확인") return "badge-c2pa";
     if (grade === "강한 의심") return "badge-strong";
     if (grade === "약한 의심") return "badge-weak";
     if (grade === "미지 격자") return "badge-unknown";
     if (grade === "수동검토") return "badge-manual";
     return "badge-pass";
+  }
+
+  function evaluateItem(item, P) {
+    const acoustic = decide(item.stats, P);
+    if (state.useC2paStage0 && item.c2pa && item.c2pa.isAiDeclared) {
+      const gen = item.c2pa.claimGenerator || item.c2pa.provider || "C2PA 발급기관";
+      const srcTypes = item.c2pa.aiSourceTypes.join(", ");
+      const wm = item.c2pa.watermarkMentioned ? " · 워터마크 명시" : "";
+      return Object.assign({}, acoustic, {
+        grade: "C2PA AI 확인",
+        stage: 0,
+        reason: "[" + gen + "] C2PA AI 생성 선언 (" + srcTypes + wm + ") · 음향 판정: " + acoustic.grade,
+        acousticGrade: acoustic.grade,
+        acousticStage: acoustic.stage,
+        acousticReason: acoustic.reason
+      });
+    }
+    return Object.assign({}, acoustic, {
+      acousticGrade: acoustic.grade,
+      acousticStage: acoustic.stage,
+      acousticReason: acoustic.reason
+    });
   }
 
   function groupBucket(group) {
@@ -1978,15 +2489,41 @@ function decide(stats, P) {
         const sr = (u[18] << 12) | (u[19] << 4) | (u[20] >> 4);
         if (sr >= 8000 && sr <= 192000) return sr;
       }
-      // Ogg Opus
+      // Ogg Opus / Vorbis (never fall through to MP3 scan)
       if (u[0] === 0x4f && u[1] === 0x67 && u[2] === 0x67 && u[3] === 0x53) {
         for (let i = 20; i < Math.min(200, u.length - 8); i++) {
           if (u[i] === 0x4f && u[i + 1] === 0x70 && u[i + 2] === 0x75 && u[i + 3] === 0x73) return 48000;
         }
+        return null;
       }
-      // MP3 (skip ID3v2)
+      // MP4 / M4A ("ftyp" at offset 4) — read mdhd timescale or Opus default, never fall through to MP3 scan
+      if (u[4] === 0x66 && u[5] === 0x74 && u[6] === 0x79 && u[7] === 0x70) {
+        const dv = new DataView(buf);
+        const limit = Math.min(u.length - 32, 262144);
+        for (let i = 8; i < limit; i++) {
+          if (u[i] === 0x4f && u[i + 1] === 0x70 && u[i + 2] === 0x75 && u[i + 3] === 0x73 &&
+              u[i + 4] === 0x48 && u[i + 5] === 0x65 && u[i + 6] === 0x61 && u[i + 7] === 0x64) {
+            return 48000;
+          }
+          if (u[i] === 0x6d && u[i + 1] === 0x64 && u[i + 2] === 0x68 && u[i + 3] === 0x64) {
+            const ver = u[i + 4];
+            const tsOff = ver === 1 ? i + 24 : i + 16;
+            if (tsOff + 4 <= u.length) {
+              const ts = dv.getUint32(tsOff, false);
+              if (ts >= 8000 && ts <= 192000 && (ts === 44100 || ts === 48000 || ts === 32000 || ts === 24000 || ts === 22050 || ts === 88200 || ts === 96000)) {
+                return ts;
+              }
+            }
+          }
+        }
+        return null;
+      }
+      // MP3 (ID3v2 tag or raw MPEG sync header only)
       let off = 0;
-      if (u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33) {
+      const isId3 = (u[0] === 0x49 && u[1] === 0x44 && u[2] === 0x33);
+      const isSyncStart = (u[0] === 0xff && (u[1] & 0xe0) === 0xe0);
+      if (!isId3 && !isSyncStart) return null;
+      if (isId3) {
         off = 10 + (((u[6] & 0x7f) << 21) | ((u[7] & 0x7f) << 14) | ((u[8] & 0x7f) << 7) | (u[9] & 0x7f));
       }
       const mp3Rates = {
@@ -2005,8 +2542,8 @@ function decide(stats, P) {
     return null;
   }
 
-  async function decodeAudioFile(file) {
-    const buf = await file.arrayBuffer();
+  async function decodeAudioFile(file, preloadedBuf) {
+    const buf = preloadedBuf || await file.arrayBuffer();
     const detectedSr = detectSampleRate(buf);
     const AC = window.AudioContext || window.webkitAudioContext;
     let ctx = null;
@@ -2116,7 +2653,9 @@ function decide(stats, P) {
       progFill.style.width = "2%";
       try {
         const t0 = performance.now();
-        const { x, sr } = await decodeAudioFile(file);
+        const rawBuf = await file.arrayBuffer();
+        const c2paInfo = inspectC2PA(rawBuf);
+        const { x, sr } = await decodeAudioFile(file, rawBuf);
         const res = await runMeasureInWorker(x, sr, state.params, (pct, msg) => {
           const p = Math.round(pct * 100);
           progLabel.textContent = "[" + file.name + "] " + msg;
@@ -2133,6 +2672,7 @@ function decide(stats, P) {
           name: file.name,
           stats: res.stats,
           visual: res.visual,
+          c2pa: c2paInfo,
           audioUrl: URL.createObjectURL(file),
           measureMs: elapsed,
           rawAudio: { x, sr },
@@ -2355,7 +2895,7 @@ function decide(stats, P) {
     box.classList.remove("hidden");
     box.innerHTML = "";
     for (const item of state.uploaded) {
-      const v = decide(item.stats, state.params);
+      const v = evaluateItem(item, state.params);
       const pill = document.createElement("div");
       pill.className = "track-pill" + (item.id === state.selectedId ? " active" : "");
       pill.innerHTML = `
@@ -2383,9 +2923,10 @@ function decide(stats, P) {
   function renderInspector() {
     const item = getSelectedItem();
     const st = item.stats;
-    const v = decide(st, state.params);
+    const v = evaluateItem(item, state.params);
     const d1 = v._diag.s1;
     const d2 = v._diag.s2;
+    const c2pa = item.c2pa || null;
 
     const badge = document.getElementById("heroBadge");
     badge.className = "badge badge-lg " + gradeBadgeClass(v.grade);
@@ -2414,12 +2955,27 @@ function decide(stats, P) {
       audioEl.classList.add("hidden");
     }
 
-    // Flow bar
+    // Flow bar (4 stages: Stage 0 C2PA -> Stage 1 Catalog -> Drone -> Stage 2 Unknown)
+    const c2paHit = c2pa && c2pa.isAiDeclared;
     const s1Hit = d1 && (d1.rule_nseg || d1.rule_q25) && !d1.is_edge;
-    const droneHit = (d1 && (d1.rule_nseg || d1.rule_q25) && d1.is_drone) || (v.stage === 2 && d2.is_drone);
-    const s2Hit = v.stage === 2 && d2.D != null && d2.score >= state.params.SCORE_FLAG && !d2.is_drone;
+    const droneHit = (d1 && (d1.rule_nseg || d1.rule_q25) && d1.is_drone) || (v.acousticStage === 2 && d2.is_drone);
+    const s2Hit = v.acousticStage === 2 && d2.D != null && d2.score >= state.params.SCORE_FLAG && !d2.is_drone;
+
+    const c2paStatusTxt = item.source !== "uploaded"
+      ? "캐시(미포함)"
+      : (!c2pa || !c2pa.present ? "미포함" : (c2pa.isAiDeclared ? "AI 선언 검출" : "매니페스트 있음"));
+    const c2paSubTxt = item.source !== "uploaded"
+      ? "메타데이터 미저장"
+      : (!c2pa || !c2pa.present ? "제거됨 또는 미지원" : escapeHtml(c2pa.claimGenerator || c2pa.provider || "C2PA"));
 
     document.getElementById("flowBar").innerHTML = `
+      <div class="flow-step ${c2paHit ? "c2pa-hit" : ""}">
+        <div class="flow-step-head">
+          <span>0단계 C2PA 출처</span>
+          <span class="${c2paHit ? "pill-ok" : "pill-fail"}">${c2paStatusTxt}</span>
+        </div>
+        <div class="dim num">${c2paSubTxt}</div>
+      </div>
       <div class="flow-step ${s1Hit && !droneHit ? "hit" : ""}">
         <div class="flow-step-head">
           <span>1단계 카탈로그</span>
@@ -2437,11 +2993,55 @@ function decide(stats, P) {
       <div class="flow-step ${s2Hit ? "hit" : ""}">
         <div class="flow-step-head">
           <span>2단계 미지 격자</span>
-          <span class="${s2Hit ? "pill-ok" : "pill-fail"}">${v.stage === 1 ? "1단계에서 종결" : (s2Hit ? "미지 격자 탐지" : "통과")}</span>
+          <span class="${s2Hit ? "pill-ok" : "pill-fail"}">${v.acousticStage === 1 ? "1단계에서 종결" : (s2Hit ? "미지 격자 탐지" : "통과")}</span>
         </div>
         <div class="dim num">점수 ${d2.score}, D=${d2.D != null ? d2.D + "Hz" : "-"}, 라인 ${d2.matched != null ? d2.matched + "/" + d2.lattice_pts : "-"}</div>
       </div>
     `;
+
+    // Stage 0 C2PA Detail Panel
+    const c2paPanel = document.getElementById("c2paPanel");
+    if (item.source === "uploaded") {
+      c2paPanel.classList.remove("hidden");
+      if (c2pa && c2pa.present) {
+        c2paPanel.classList.toggle("detected", c2pa.isAiDeclared);
+        const actionsHtml = c2pa.actions.length
+          ? c2pa.actions.map((a) => escapeHtml((a.action || "-") + (a.description ? ": " + a.description : ""))).join("<br>")
+          : "-";
+        const provHtml = c2pa.provenance
+          ? escapeHtml([c2pa.provenance.providerName, c2pa.provenance.systemName, c2pa.provenance.systemVersion, c2pa.provenance.createdAt].filter(Boolean).join(" · "))
+          : "-";
+        c2paPanel.innerHTML = `
+          <h4>
+            <span>🔐 0단계 C2PA Content Credentials 분석 결과</span>
+            <span class="${c2pa.isAiDeclared ? "badge badge-c2pa" : "pill-fail"}">${c2pa.isAiDeclared ? "AI 생성 선언 확인" : "매니페스트 존재 (AI 선언 없음)"}</span>
+          </h4>
+          <div class="c2pa-grid">
+            <div class="c2pa-kv"><span>생성기 / 클레임 정보</span><span>${escapeHtml(c2pa.claimGenerator || "-")}</span></div>
+            <div class="c2pa-kv"><span>AI 소스 타입 (IPTC)</span><span>${escapeHtml(c2pa.aiSourceTypes.join(", ") || "-")}</span></div>
+            <div class="c2pa-kv"><span>서명·발급 기관 (X.509)</span><span>${escapeHtml(c2pa.signers.join(" / ") || "-")}</span></div>
+            <div class="c2pa-kv"><span>타임스탬프 기관 (TSA)</span><span>${escapeHtml(c2pa.timestamps.join(" / ") || "-")}</span></div>
+            <div class="c2pa-kv"><span>프로비넌스 메타</span><span>${provHtml}</span></div>
+            <div class="c2pa-kv"><span>소프트 바인딩 / 지문</span><span>${escapeHtml(c2pa.softBindings.join(", ") || "-")}</span></div>
+            <div class="c2pa-kv"><span>워터마크 언급</span><span>${c2pa.watermarkMentioned ? '<span class="pill-ok">감지됨 (예: SynthID)</span>' : "없음"}</span></div>
+            <div class="c2pa-kv"><span>Manifest URN</span><span>${escapeHtml(c2pa.manifestUrn || "-")}</span></div>
+            <div class="c2pa-kv" style="grid-column:1 / -1;"><span>액션 내역 (c2pa.actions)</span><span style="text-align:right;">${actionsHtml}</span></div>
+          </div>
+          <div class="c2pa-note">※ ${escapeHtml(c2pa.trustNote)} · 선언된 음향 격자 판정 결과: <b>${escapeHtml(v.acousticGrade)}</b></div>
+        `;
+      } else {
+        c2paPanel.classList.remove("detected");
+        c2paPanel.innerHTML = `
+          <h4>
+            <span>🔐 0단계 C2PA Content Credentials 분석 결과</span>
+            <span class="pill-fail">C2PA 미포함</span>
+          </h4>
+          <div class="muted" style="font-size:12px;">이 파일에는 C2PA 매니페스트가 포함되어 있지 않습니다. (원본 생성기 미지원 또는 재인코딩·변환 과정에서 제거되었을 수 있으며, 아래 1·2단계 음향 격자 판정 결과로 평가합니다.)</div>
+        `;
+      }
+    } else {
+      c2paPanel.classList.add("hidden");
+    }
 
     // Stage 1 Table
     const s1Status = document.getElementById("s1StageStatus");
@@ -2918,7 +3518,7 @@ function decide(stats, P) {
     // Merge uploaded + benchmark for table
     const allRows = [
       ...state.uploaded.map((it) => {
-        const cur = decide(it.stats, state.params);
+        const cur = evaluateItem(it, state.params);
         return { it, cur, changed: cur.grade !== it.defaultVerdict.grade };
       }),
       ...evaluated
@@ -3035,6 +3635,11 @@ function decide(stats, P) {
     });
 
     document.getElementById("btnReanalyzeUploaded").addEventListener("click", reanalyzeSelectedUploaded);
+
+    document.getElementById("chkUseC2paStage0").addEventListener("change", (e) => {
+      state.useC2paStage0 = e.target.checked;
+      renderLiveVerdicts();
+    });
 
     // File Upload
     const dropZone = document.getElementById("dropZone");

@@ -1,67 +1,121 @@
-# Spectral Lattice AI Music Detector
+# Spectral Lattice & C2PA AI Music Detector
 
-An explainable, signal-processing-based AI-generated music detection solution. Instead of relying on opaque black-box neural classifiers, it detects periodic **spectral lattice fingerprints** left behind by neural audio decoder upsampling.
+An explainable, multi-layer AI-generated music detection toolkit combining **Stage 0 C2PA Content Credentials inspection** with **Stages 1–2 spectral lattice forensics** (`lattice.py`), shipped with a **zero-dependency offline HTML dashboard** (`dashboard.html`) and a **30-sample benchmark dataset**.
 
-## Key Features
+- **Specification (KO / EN):** [SPEC.md](./SPEC.md) · [SPEC_eng.md](./SPEC_eng.md)
+- **Multi-Model Comparison:** [MODEL_MATRIX.md](./MODEL_MATRIX.md)
+- **Modulation Robustness Study:** [ROBUSTNESS_REPORT.md](./ROBUSTNESS_REPORT.md)
 
-- **Explainable Signal Processing:** Outputs transparent, quantifiable metrics (segment z-scores, Bonferroni-corrected significance scores, low-band coverage) rather than an unexplainable probability score.
-- **2-Stage Hybrid Pipeline:**
-  - **Stage 1 (Known Generator Catalog):** High-precision inspection for known generator lattice spacings (e.g., Suno 200 Hz) with $\pm 10\%$ speed/pitch tolerance.
-  - **Stage 2 (Unknown Lattice Scan):** Full-range (100–6,000 Hz) statistical scan to discover new, uncataloged AI generators.
-- **Built-in Safeguards:** Automatically excludes lossy codec cutoff zones (MP3/AAC) and isolates musical sustained tones (drones) into a `Manual Review` tier to prevent false positives.
-- **Interactive Local Dashboard:** Zero-install browser dashboard (`dashboard.html`) for uploading audio, inspecting residual spectra, and simulating policy thresholds in real time.
+---
 
-## Repository Structure
+## Features
 
-| File | Description |
-|---|---|
-| `lattice.py` | Core Python CLI detection engine with decoupled measurement (`measure`) and decision (`decide`) logic. |
-| `lattice_stats_cache.json` | Cached measurement statistics for the 30-track validation benchmark (real AI, human, synthetic injections, and drones). |
-| `dashboard.html` | Standalone browser-based test dashboard for audio analysis and real-time parameter simulation. |
-| `SPEC_EN.md` | Detailed English specification (principles, 5 verdict tiers, parameter guide, and operational checklist). |
-| `SPEC.md` | Detailed Korean specification (한국어 명세서). |
+- **Zero-Dependency Local Dashboard ([dashboard.html](./dashboard.html)):** Opens directly via `file://` with no build step, server, or external CDN. Decodes audio via Web Audio API and runs analysis inside a Web Worker.
+- **Stage 0 C2PA Inspector (Pure JS):** Parses ISO/IEC 19566-5 JUMBF boxes, RFC 8949 CBOR claims/assertions, and X.509 issuer names inside MP3, M4A, WAV, and FLAC files—catching aliasing-suppressed models such as **Google Lyria** (`SynthID` + `trainedAlgorithmicMedia`) even when no acoustic lattice is present.
+- **Stages 1–2 Spectral Lattice Forensics ([lattice.py](./lattice.py)):** Detects neural decoder upsampling artifacts across a `±10%` speed/pitch search range (Stage 1 catalog), isolates musical drones (`300–3,000 Hz` low-band coverage), and performs Bonferroni-corrected Poisson scanning across `100–6,000 Hz` for unseen generators (Stage 2).
+- **Live Policy Simulation:** Adjust all 8 acoustic decision parameters (`DECISION_KEYS`), switch presets (`Default`, `Sensitive`, `Conservative`), or toggle Stage 0 C2PA priority to immediately re-evaluate uploaded tracks and all 30 benchmark samples.
+- **JSON Cache Compatibility:** Export/import pure `lattice.py --decide-only` JSON caches and copy exact CLI `--set` flags directly from the dashboard.
 
-## Verdict Tiers
-
-| Verdict | Meaning |
-|---|---|
-| **Strong Suspicion** | Known generator lattice clearly and consistently detected across the track. |
-| **Weak Suspicion** | Known generator lattice detected, but weakened by mastering or mixing. |
-| **Unknown Lattice** | Statistically significant ($p < 0.01$, Bonferroni-corrected) uncataloged lattice detected. |
-| **Manual Review** | Lattice detected, but high low-band (300–3,000 Hz) fill rate indicates a likely musical drone/synth. |
-| **Pass** | No statistically significant lattice detected *(Note: not proof of human creation)*. |
-
-## Benchmark Summary (30 Tracks, Default Settings)
-
-| Validation Group | Count | Result |
-|---|---|---|
-| Real AI — Suno Original | 3 | **3 / 3** `Strong Suspicion` |
-| Real AI — Suno Modified (Pitch/Speed/Tempo/AAC/MP3) | 6 | **6 / 6** `Strong Suspicion` |
-| Real AI — Mastered / Diluted | 2 | **2 / 2** `Weak Suspicion` |
-| Human Original + Codec Re-encoded (Opus, MP3) | 9 | **9 / 9** `Pass` (**0% False Positives**) |
-| Synthetic Injection (EnCodec 600 Hz, DAC 689 Hz at -30/-40 dB) | 8 | **6 / 8** Detected (4/4 at -30 dB, 2/4 at -40 dB) |
-| Synthetic Drone (220 Hz sustained tone at -20 dB) | 2 | **2 / 2** `Manual Review` (Isolated) |
+---
 
 ## Quick Start
 
-### 1. Interactive Dashboard (No Installation Required)
-Open `dashboard.html` directly in any modern web browser to:
-- Explore the 30-track benchmark KPIs.
-- Adjust the 8 decision parameters (`SEG_Z`, `SEG_MIN`, `SEG_Q25`, `STRONG_MED`, `SPEED_EDGE`, `SCORE_FLAG`, `DRONE_COV`, `DRONE_MIN_PTS`) or switch between **Balanced**, **Sensitive**, and **Conservative** presets.
-- Upload local audio files to inspect their residual spectra and verdicts.
-- Copy the corresponding CLI command for production use.
+### 1. Local HTML Dashboard (Recommended, Zero Install)
+Open [dashboard.html](./dashboard.html) in any modern browser (Chrome, Edge, Safari, Firefox):
+```bash
+open dashboard.html   # macOS
+```
+1. Drag and drop any `.mp3`, `.m4a`, `.wav`, `.flac`, `.ogg`, `.opus`, `.aac`, or `.webm` file.
+2. Inspect the 4-stage pipeline badge, C2PA details card, interactive residual spectrum overlay, 8-segment `seg_z` consistency chart, and 30-sample scatter comparison.
+3. Tune decision sliders or toggle **0단계 C2PA AI 선언 우선 판정** in the left sidebar.
 
-### 2. CLI Engine
-Run `lattice.py` directly on your audio files using Python (refer to the dashboard's **Copy CLI Command** button for exact flag syntax matching your chosen policy preset).
+### 2. Python CLI (`lattice.py`)
+Requires **Python 3.9+**, `numpy`, `scipy`, and `ffmpeg`/`ffprobe` on `PATH`:
+```bash
+# Analyze audio file(s)
+python3 lattice.py path/to/song1.mp3 path/to/song2.m4a
 
-## Documentation
+# Override decision parameters
+python3 lattice.py --set SEG_Q25=1.5 --set STRONG_MED=3.0 song.mp3
 
-For a complete non-technical explanation of the detection principles, decision rules, parameter tuning guide, and known limitations, please read:
-- **English:** [SPEC_EN.md](./SPEC_EN.md)
-- **Korean:** [SPEC.md](./SPEC.md)
+# Output stats + verdict as JSON
+python3 lattice.py --json song.mp3
 
-## Limitations
+# Instant re-judgment from cached stats (no audio re-decoding)
+python3 lattice.py --decide-only lattice_stats_cache.json --set SEG_Q25=1.5
+```
 
-- **Absence of a lattice is not proof of human authorship.** Different AI architectures, heavy mastering/masking, or future upsampling-free decoders may return `Pass`.
-- **Integer-multiple overlap:** A new generator whose spacing is an integer multiple of a cataloged generator (e.g., 600 Hz vs. 200 Hz) may match Stage 1 first.
-- **Extreme modifications:** Speed/pitch shifts well beyond $\pm 10\%$ or severe low-pass filtering ($\le 3\text{ kHz}$) reduce detection sensitivity.
+---
+
+## Detection Pipeline
+
+```mermaid
+flowchart TD
+    A["Audio File"] --> S0{"Stage 0: C2PA AI Claim? (dashboard.html)"}
+    S0 -- "Yes & ON" --> G0["C2PA AI Confirmed"]
+    S0 -- "No / OFF" --> S1["Stage 1: Known Catalog (e.g., Suno 200 Hz, ±10%)"]
+    S1 --> C{"Rule 1: n_seg ≥ SEG_MIN OR Rule 2: seg_q25 ≥ SEG_Q25"}
+    C -- "Yes" --> D{"Low-band Drone? (300–3,000 Hz)"}
+    D -- "Yes" --> GM["Manual Review"]
+    D -- "No" --> E{"Speed near edge?"}
+    E -- "No" --> G1["Strong Suspect / Weak Suspect"]
+    E -- "Yes" --> S2["Stage 2: Unknown Lattice Scan (100–6,000 Hz)"]
+    C -- "No" --> S2
+    S2 --> F{"Score ≥ SCORE_FLAG? (Bonferroni p < 0.01)"}
+    F -- "No" --> GP["Pass (inconclusive)"]
+    F -- "Yes" --> D2{"Low-band Drone?"}
+    D2 -- "Yes" --> GM
+    D2 -- "No" --> GU["Unknown Lattice"]
+```
+
+| Grade (UI Label) | Stage | Summary |
+|---|---:|---|
+| **C2PA AI Confirmed** (`C2PA AI 확인`) | 0 | Embedded C2PA manifest declares AI-generated media (`trainedAlgorithmicMedia`, etc.) |
+| **Strong Suspect** (`강한 의심`) | 1 | Consistent known generator lattice (`seg_med ≥ STRONG_MED`) |
+| **Weak Suspect** (`약한 의심`) | 1 | Consistent but weaker/diluted known lattice (`seg_med < STRONG_MED`) |
+| **Unknown Lattice** (`미지 격자`) | 2 | Statistically significant unseen periodic spacing (`score ≥ SCORE_FLAG`) |
+| **Manual Review** (`수동검토`) | Shared | Heavy low-band coverage (`300–3,000 Hz ≥ 90%`) suggesting a musical drone |
+| **Pass** (`통과`) | 2 | No C2PA AI declaration or significant lattice found (not proof of human creation) |
+
+---
+
+## Validation & Experimental Highlights
+
+- **30-Sample Acoustic Benchmark ([lattice_stats_cache.json](./lattice_stats_cache.json), default thresholds):**
+  - Real AI (Suno original / modified / mastered / diluted): **11 / 11 detected (100%)** — 9 Strong, 2 Weak
+  - Human + codec re-encoded (Opus / MP3): **9 / 9 Pass (0% FPR)** — max `4/8` segments, max `seg_q25 = 1.06`
+  - Synthetic neural-codec injections (EnCodec `600 Hz`, DAC `689 Hz`): **6 / 8 detected** (`-30 dB`: 4/4, `-40 dB`: 2/4)
+  - Synthetic musical drones (`220 Hz`, `-20 dB`): **2 / 2 quarantined as `Manual Review`**
+- **Non-Suno Real AI Finding ([MODEL_MATRIX.md](./MODEL_MATRIX.md)):**
+  - **Google Generative AI / Lyria** MP3 had no detectable high-band lattice (`z = 1.93`, `1/8` segments, `score = 0.00` → missed acoustically), but Stage 0 C2PA immediately identified `Google C2PA Core Generator Library`, `trainedAlgorithmicMedia`, and `SynthID` watermark notice.
+  - **Suno v6** M4A triggered **both** Stage 0 C2PA (`Suno v6`, `com.suno.fingerprint.v4`) and Stage 1 acoustic detection (`Strong Suspect`, `z = 7.58`, `8/8` segments).
+- **Non-Stationary Modulation Robustness ([ROBUSTNESS_REPORT.md](./ROBUSTNESS_REPORT.md)):**
+  - Warping **`3–16 kHz` only** failed to fully evade the default detector up to `±1.50%` (`LSD = 7.08 dB`) because untouched `16–20.5 kHz` lines sustained Stage 2 (`score = 3.73`).
+  - Warping the **full `3–24 kHz` band** bypassed all three presets starting at **`±0.20%`** (`±3.46 cents`, `±0.86 ms` delay, `LSD = 3.06 dB`).
+
+---
+
+## Repository Structure
+
+```text
+.
+├── lattice.py                 # Core 2-stage spectral lattice detector (Python CLI)
+├── lattice_stats_cache.json   # 30-sample benchmark statistics cache
+├── dashboard.html             # Self-contained offline HTML dashboard (Stage 0 C2PA + Stages 1–2)
+├── SPEC.md                    # Specification for non-technical reviewers (Korean)
+├── SPEC_eng.md                # Specification for non-technical reviewers (English)
+├── MODEL_MATRIX.md            # Multi-model detection matrix (9 models: measured vs. literature)
+├── ROBUSTNESS_REPORT.md       # 3–16 kHz vs. 3–24 kHz non-stationary modulation study
+├── robustness_samples/        # 6 representative lossless FLAC audio samples (~260 MB total)
+└── README.md                  # Repository overview
+```
+
+> **GitHub Upload Tip:** Avoid committing `.DS_Store`. Because `robustness_samples/*.flac` totals ~260 MB (~43–44 MB per file), consider using [Git LFS](https://git-lfs.com/) or hosting the `.flac` samples in **GitHub Releases** instead of pushing them as regular Git blobs.
+
+---
+
+## Limitations & Responsible Use
+
+- **`Pass` does not prove human authorship.** Aliasing-suppressed AI generators (e.g., Google Lyria) and heavily mastered or modulated audio can pass acoustic lattice checks.
+- **Browser C2PA parsing is structural only.** Production deployments should verify cryptographic signatures and CA trust chains server-side.
+- **Single-layer detectors are vulnerable to dedicated evasion.** Combine provenance checks (C2PA / official watermark APIs like SynthID), spectral forensics, and human review workflows before taking high-stakes enforcement actions.
