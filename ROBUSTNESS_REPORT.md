@@ -2,7 +2,7 @@
 
 > **실험 일시:** 2026-12-20  
 > **대상 음원:** 업로드 음원 (`아배 오시는 고갯길`, 48kHz 스테레오 Opus→Float32, 길이 259.81초, 유효 대역폭 `bw = 20,500Hz`)  
-> **평가 엔진:** [lattice.py](file:///Users/nate.mini/Desktop/AI%20Music%20detector/lattice.py) 2단계 파이프라인 ([dashboard.html](file:///Users/nate.mini/Desktop/AI%20Music%20detector/dashboard.html) 동일 엔진, `jsc` 실행)
+> **평가 엔진:** [lattice.py](./lattice.py) 2단계 파이프라인 ([dashboard.html](./dashboard.html) 동일 엔진, `jsc` 실행)
 
 ---
 
@@ -32,7 +32,7 @@
   - **실험 B (`3~24kHz` 전 고역 대조군):** 상단 크로스오버 없이 `3kHz` 이상 **전체 유효 대역폭**을 동일하게 변조.
 
 ### 2.2 원본 기준선 (Baseline, `0.00%`)
-| 지표 | 본 실험 측정값 | 캐시([lattice_stats_cache.json](file:///Users/nate.mini/Desktop/AI%20Music%20detector/lattice_stats_cache.json)) |
+| 지표 | 본 실험 측정값 | 캐시([lattice_stats_cache.json](./lattice_stats_cache.json)) |
 |---|---|---|
 | 1단계 판정 | **`강한 의심`** (`Suno 200Hz`) | **`강한 의심`** |
 | 1단계 `z` / 일관 구간 / `seg_q25` / `seg_med` | `7.56` / `8/8` / `6.42` / `6.89` | `7.56` / `8/8` / `6.42` / `6.88` |
@@ -96,16 +96,16 @@
 
 ## 6. 직접 청취 및 대시보드 검증 가이드
 
-[robustness_samples](file:///Users/nate.mini/Desktop/AI%20Music%20detector/robustness_samples) 폴더에 대표 6개 무손실 `.flac` 파일을 저장했습니다. 아래 파일을 직접 들어보거나 [dashboard.html](file:///Users/nate.mini/Desktop/AI%20Music%20detector/dashboard.html)에 드래그 & 드롭해 스펙트럼과 구간별 `seg_z`를 비교할 수 있습니다.
+[robustness_samples](./robustness_samples) 폴더에 대표 6개 무손실 `.flac` 파일을 저장했습니다. 아래 파일을 직접 들어보거나 [dashboard.html](./dashboard.html)에 드래그 & 드롭해 스펙트럼과 구간별 `seg_z`를 비교할 수 있습니다.
 
 | 파일명 | 실험 조건 | 기본 판정 | 확인 포인트 |
 |---|---|---|---|
-| [00_baseline_0.00pct.flac](file:///Users/nate.mini/Desktop/AI%20Music%20detector/robustness_samples/00_baseline_0.00pct.flac) | 원본 (`0.00%`) | `강한 의심` | 기준 음질 및 `200Hz` 격자선 확인 |
-| [A_3-16k_0.20pct.flac](file:///Users/nate.mini/Desktop/AI%20Music%20detector/robustness_samples/A_3-16k_0.20pct.flac) | A (`3~16kHz`), `±0.20%` | `강한 의심` | 1단계 통과 턱걸이(`6/8`, `q25=1.99`) |
-| [A_3-16k_0.80pct.flac](file:///Users/nate.mini/Desktop/AI%20Music%20detector/robustness_samples/A_3-16k_0.80pct.flac) | A (`3~16kHz`), `±0.80%` | `미지 격자` | `16~20.5kHz` 잔여 라인으로 2단계 생존 + 고역 왜곡 청취 |
-| [B_3-24k_0.10pct.flac](file:///Users/nate.mini/Desktop/AI%20Music%20detector/robustness_samples/B_3-24k_0.10pct.flac) | B (`3~24kHz`), `±0.10%` | `약한 의심` | 전 고역 변조 시 등급 하락 경계선 |
-| [B_3-24k_0.20pct.flac](file:///Users/nate.mini/Desktop/AI%20Music%20detector/robustness_samples/B_3-24k_0.20pct.flac) | B (`3~24kHz`), `±0.20%` | **`통과`** | **3개 프리셋 모두 완전 회피되는 최소 강도** — 청감 왜곡 점검 핵심 샘플 |
-| [B_3-24k_0.80pct.flac](file:///Users/nate.mini/Desktop/AI%20Music%20detector/robustness_samples/B_3-24k_0.80pct.flac) | B (`3~24kHz`), `±0.80%` | **`통과`** | 강한 비정상 변조의 음질 손상 체감용 |
+| [00_baseline_0.00pct.flac](./robustness_samples/00_baseline_0.00pct.flac) | 원본 (`0.00%`) | `강한 의심` | 기준 음질 및 `200Hz` 격자선 확인 |
+| [A_3-16k_0.20pct.flac](./robustness_samples/A_3-16k_0.20pct.flac) | A (`3~16kHz`), `±0.20%` | `강한 의심` | 1단계 통과 턱걸이(`6/8`, `q25=1.99`) |
+| [A_3-16k_0.80pct.flac](./robustness_samples/A_3-16k_0.80pct.flac) | A (`3~16kHz`), `±0.80%` | `미지 격자` | `16~20.5kHz` 잔여 라인으로 2단계 생존 + 고역 왜곡 청취 |
+| [B_3-24k_0.10pct.flac](./robustness_samples/B_3-24k_0.10pct.flac) | B (`3~24kHz`), `±0.10%` | `약한 의심` | 전 고역 변조 시 등급 하락 경계선 |
+| [B_3-24k_0.20pct.flac](./robustness_samples/B_3-24k_0.20pct.flac) | B (`3~24kHz`), `±0.20%` | **`통과`** | **3개 프리셋 모두 완전 회피되는 최소 강도** — 청감 왜곡 점검 핵심 샘플 |
+| [B_3-24k_0.80pct.flac](./robustness_samples/B_3-24k_0.80pct.flac) | B (`3~24kHz`), `±0.80%` | **`통과`** | 강한 비정상 변조의 음질 손상 체감용 |
 
 ---
 

@@ -609,12 +609,13 @@
   /* Pipeline Flow */
   .flow-bar {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
+    grid-template-columns: repeat(6, 1fr);
     gap: 10px;
     margin-top: 14px;
   }
-  @media (max-width: 900px) { .flow-bar { grid-template-columns: repeat(2, 1fr); } }
-  @media (max-width: 600px) { .flow-bar { grid-template-columns: 1fr; } }
+  @media (max-width: 1180px) { .flow-bar { grid-template-columns: repeat(3, 1fr); } }
+  @media (max-width: 720px) { .flow-bar { grid-template-columns: repeat(2, 1fr); } }
+  @media (max-width: 520px) { .flow-bar { grid-template-columns: 1fr; } }
   .flow-step {
     background: var(--bg-card);
     border: 1px solid var(--border);
@@ -630,6 +631,64 @@
     border-color: var(--c-c2pa);
     background: var(--c-c2pa-bg);
   }
+  .flow-step.art-hit {
+    border-color: #ec4899;
+    background: rgba(236, 72, 153, 0.14);
+  }
+  .s1b-card {
+    margin-top: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+  }
+  .s1b-card.detected {
+    border-color: rgba(236, 72, 153, 0.55);
+    background: rgba(236, 72, 153, 0.06);
+  }
+  .s1b-card h4 {
+    margin: 0 0 10px;
+    font-size: 13px;
+    font-weight: 700;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    align-items: center;
+    gap: 8px;
+  }
+  .s1b-summary-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .s1b-table-wrap {
+    overflow-x: auto;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+  table.s1b-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 11.5px;
+  }
+  table.s1b-table th {
+    background: rgba(11, 15, 23, 0.65);
+    color: var(--text-muted);
+    text-align: left;
+    padding: 6px 8px;
+    border-bottom: 1px solid var(--border);
+    white-space: nowrap;
+  }
+  table.s1b-table td {
+    padding: 5px 8px;
+    border-bottom: 1px solid rgba(36, 48, 71, 0.5);
+    font-family: var(--font-mono);
+    white-space: nowrap;
+  }
+  table.s1b-table tr.art-row-hit { background: rgba(236, 72, 153, 0.12); }
+  table.s1b-table tr:last-child td { border-bottom: none; }
+  .pill-art { color: #f9a8d4; background: rgba(236, 72, 153, 0.22); border: 1px solid rgba(236, 72, 153, 0.45); padding: 1px 6px; border-radius: 4px; font-size: 11px; font-weight: 700; }
   .flow-step.warn {
     border-color: var(--c-manual);
     background: var(--c-manual-bg);
@@ -866,7 +925,7 @@
     <div class="brand-icon">LG</div>
     <div>
       <h1>스펙트럼 격자(Lattice) AI 음원 탐지 대시보드</h1>
-      <p>neural decoder upsampling 격자 분석 (`lattice.py` 2단계 파이프라인 + 30건 벤치마크 실시간 시뮬레이터)</p>
+      <p>C2PA 출처 확인 → 1A 격자 ‖ 1B 디코더 피크 → 2단계 미지 격자 → 1D 프레임 주기 · 30건 벤치마크 시뮬레이터 (<code>lattice.py</code>와 같은 판정)</p>
     </div>
   </div>
   <div class="header-actions">
@@ -899,6 +958,18 @@
     <div class="c2pa-toggle-card">
       <label><input type="checkbox" id="chkUseC2paStage0" checked> 0단계 C2PA AI 선언 우선 판정</label>
       <div class="param-desc">업로드 음원 내부에 C2PA AI 생성 선언(Google, Suno 등)이 있으면 격자 검출 여부와 관계없이 <code>C2PA AI 확인</code>으로 우선 판정합니다. 해제하면 음향 격자 결과만 표시합니다.</div>
+    </div>
+
+    <div class="c2pa-toggle-card" style="background:rgba(236,72,153,0.08); border-color:rgba(236,72,153,0.38);">
+      <label style="color:#fbcfe8;"><input type="checkbox" id="chkUseStage1B" checked> 1단계(B) iSTFT·디코더 아티팩트 병렬 탐지</label>
+      <div class="param-desc">논문(arXiv:2609.32050) 기반 국소 피크 초과 돌출도(ΔP) 검정. 1A 카탈로그와 <b>병렬(OR)</b>로 동작하여 둘 중 하나만 감지되어도 AI 의심으로 판정합니다.</div>
+      <label style="color:#fbcfe8;"><input type="checkbox" id="chkArtSingle"> 규칙 ②: 단독 피크 하나로도 판정</label>
+      <div class="param-desc">기본 꺼짐. 켜면 사람 음원 17건 중 4건이 <code>강한 의심</code>으로 오탐됩니다.</div>
+    </div>
+
+    <div class="c2pa-toggle-card">
+      <label><input type="checkbox" id="chkUseStage1D" checked> 1단계(D) 코덱 프레임 주기 탐지 (탐색 단계)</label>
+      <div class="param-desc">고역 음량에 남는 25Hz 주기를 검사합니다. 50Hz는 Opus 코덱도 만들므로 참고로만 표시합니다. 다른 단계가 모두 <code>통과</code>일 때만 <code>약한 의심</code>으로 올립니다. 박자와 겹치는 선은 제외하므로 125BPM처럼 박자가 25Hz에 놓이는 AI 곡과 배속이 바뀐 곡은 놓칩니다. 90초 이상 음원을 권장합니다.</div>
     </div>
 
     <div id="decisionParamsContainer"></div>
@@ -962,7 +1033,7 @@
         <div style="text-align:right; font-size:12px; color:var(--text-muted);" id="heroSourceTag"></div>
       </div>
 
-      <!-- 4-step pipeline flow -->
+      <!-- Pipeline flow -->
       <div class="flow-bar" id="flowBar"></div>
 
       <!-- Stage 0 C2PA Detail Panel (shown for uploaded audio) -->
@@ -976,7 +1047,8 @@
             <span class="dim" style="font-size:11.5px; margin-left:6px;">로그 파워 − 포락선 (dB) · 마우스를 올리면 주파수/배수 확인</span>
           </div>
           <div class="spectrum-toggles">
-            <label><input type="checkbox" id="chkShowCatGrid" checked> <span style="color:#f59e0b;">1단계 카탈로그 격자</span></label>
+            <label><input type="checkbox" id="chkShowCatGrid" checked> <span style="color:#f59e0b;">1A 카탈로그 격자</span></label>
+            <label><input type="checkbox" id="chkShowArtGrid" checked> <span style="color:#f472b6;">1B iSTFT/디코더 후보</span></label>
             <label><input type="checkbox" id="chkShowScanGrid" checked> <span style="color:#a855f7;">2단계 탐지 격자</span></label>
             <label><input type="checkbox" id="chkShowLines" checked> <span style="color:#38bdf8;">지속 라인</span></label>
             <div style="display:inline-flex; gap:4px; margin-left:4px;">
@@ -1020,7 +1092,7 @@
       <div class="metrics-grid">
         <div class="metric-box">
           <h4>
-            <span>1단계: 카탈로그 격자 검정</span>
+            <span>1단계(A): 카탈로그 격자 검정</span>
             <span id="s1StageStatus" class="pill-ok">-</span>
           </h4>
           <table class="kv-table" id="s1Table"></table>
@@ -1033,6 +1105,13 @@
           <table class="kv-table" id="s2Table"></table>
         </div>
       </div>
+
+      <!-- Stage 1B: iSTFT / Upsampling Decoder Artifacts (Liu & Liu, arXiv:2609.32050) -->
+      <div class="s1b-card hidden" id="s1bCard"></div>
+
+      <!-- Stage 1D: codec frame-rate periodicity -->
+      <div class="s1b-card hidden" id="s1dCard"></div>
+
     </section>
 
     <!-- 30-Sample Benchmark & Simulation -->
@@ -1529,12 +1608,39 @@ const DEFAULT_PARAMS = {
   SPEED_EDGE: 0.005,
   SCORE_FLAG: 2.0,
   DRONE_COV: 0.9,
-  DRONE_MIN_PTS: 8
+  DRONE_MIN_PTS: 8,
+  // [분석] 1단계(B) iSTFT·업샘플링 디코더 아티팩트 (Liu & Liu, arXiv:2609.32050)
+  ARTIFACT_CANDIDATES: [
+    3000.0, 4000.0, 5512.5, 6000.0, 8000.0, 8268.75, 9000.0,
+    10000.0, 11025.0, 12000.0, 13781.25, 14000.0, 16000.0, 16537.5, 18000.0
+  ],
+  ART_BG_LO: 4.0,
+  ART_BG_HI: 40.0,
+  ART_REF_LO: 8.0,
+  ART_REF_HI: 40.0,
+  ART_REF_PER_SIDE: 6,
+  // [판정] 1단계(B) 병렬 탐지
+  USE_STAGE1B: true,
+  ART_EXCESS_DB: 3.0,
+  ART_SEG_DB: 2.0,
+  ART_SEG_MIN: 6,
+  ART_MIN_PEAKS: 2,
+  ART_SINGLE_RULE: false, // 단독 피크만으로 의심 처리 (사람 곡 오탐 때문에 기본 꺼짐)
+  ART_SINGLE_STRONG_DB: 5.5,
+  // 1단계(D) 코덱 프레임 주기: [분석] FR_FREQS·FR_MAX_SEC·FR_CLIP / [판정] USE_STAGE1D·FR_MIN
+  FR_FREQS: [25.0, 50.0],
+  FR_MAX_SEC: 200.0,
+  FR_CLIP: 2.0,
+  USE_STAGE1D: true,
+  FR_MIN: 8.0
 };
 
 const DECISION_KEYS = new Set([
   "SEG_Z", "SEG_MIN", "SEG_Q25", "STRONG_MED",
-  "SPEED_EDGE", "SCORE_FLAG", "DRONE_COV", "DRONE_MIN_PTS"
+  "SPEED_EDGE", "SCORE_FLAG", "DRONE_COV", "DRONE_MIN_PTS",
+  "USE_STAGE1B", "ART_EXCESS_DB", "ART_SEG_DB", "ART_SEG_MIN",
+  "ART_MIN_PEAKS", "ART_SINGLE_RULE", "ART_SINGLE_STRONG_DB",
+  "USE_STAGE1D", "FR_MIN"
 ]);
 
 function makeParams(overrides) {
@@ -2007,7 +2113,413 @@ function lowbandCoverage(nbins, df, M, nseg, med, bw, D, P) {
   return [roundN(hits / nPts, 3), nPts];
 }
 
-function measureFromSamples(x, sr, P, onProgress) {
+function computeLfccSummary(x, sr, maxSec) {
+  const capSec = maxSec || 30.0;
+  const useLen = Math.min(x.length, Math.floor(sr * capSec));
+  const winLen = Math.max(64, Math.round(0.020 * sr));
+  const hopLen = Math.max(32, Math.round(0.010 * sr));
+  let nFft = 1;
+  while (nFft < winLen) nFft <<= 1;
+  if (useLen < winLen + hopLen * 4) return null;
+  const nFrames = Math.floor((useLen - winLen) / hopLen) + 1;
+  const nBins = (nFft >> 1) + 1;
+  const df = sr / nFft;
+  const fMax = Math.min(8000.0, sr / 2.0);
+  const nFilt = 70, nCeps = 40;
+
+  const win = new Float32Array(winLen);
+  for (let i = 0; i < winLen; i++) win[i] = 0.5 - 0.5 * Math.cos((2.0 * Math.PI * i) / (winLen - 1));
+  const rfft = createFFT(nFft);
+  const padded = new Float32Array(nFft);
+  const fullWin = new Float32Array(nFft);
+  fullWin.fill(1.0);
+  const pow = new Float64Array(nBins);
+
+  // Sparse linear triangular filterbank over 0..8kHz
+  const edges = new Float64Array(nFilt + 2);
+  for (let i = 0; i < nFilt + 2; i++) edges[i] = (fMax * i) / (nFilt + 1);
+  const fbStart = new Int32Array(nFilt);
+  const fbWeights = [];
+  for (let m = 0; m < nFilt; m++) {
+    const lo = edges[m], c = edges[m + 1], hi = edges[m + 2];
+    const k0 = Math.max(0, Math.ceil(lo / df));
+    const k1 = Math.min(nBins - 1, Math.floor(hi / df));
+    fbStart[m] = k0;
+    const wArr = new Float32Array(Math.max(0, k1 - k0 + 1));
+    for (let k = k0; k <= k1; k++) {
+      const f = k * df;
+      const up = (f - lo) / Math.max(c - lo, 1e-9);
+      const dn = (hi - f) / Math.max(hi - c, 1e-9);
+      wArr[k - k0] = Math.max(0.0, Math.min(up, dn));
+    }
+    fbWeights.push(wArr);
+  }
+
+  // Precompute DCT-II matrix (40 x 70)
+  const dct = new Float32Array(nCeps * nFilt);
+  for (let k = 0; k < nCeps; k++) {
+    for (let m = 0; m < nFilt; m++) {
+      dct[k * nFilt + m] = Math.cos((Math.PI * (m + 0.5) * k) / nFilt);
+    }
+  }
+
+  const lfcc = new Float32Array(nFrames * nCeps);
+  const logE = new Float64Array(nFilt);
+  for (let t = 0; t < nFrames; t++) {
+    const off = t * hopLen;
+    for (let i = 0; i < winLen; i++) padded[i] = x[off + i] * win[i];
+    for (let i = winLen; i < nFft; i++) padded[i] = 0.0;
+    rfft(padded, fullWin, pow);
+    for (let m = 0; m < nFilt; m++) {
+      const k0 = fbStart[m];
+      const wArr = fbWeights[m];
+      let e = 0.0;
+      for (let j = 0; j < wArr.length; j++) e += pow[k0 + j] * wArr[j];
+      logE[m] = Math.log(e + 1e-12);
+    }
+    const base = t * nCeps;
+    for (let k = 0; k < nCeps; k++) {
+      let s = 0.0;
+      const dBase = k * nFilt;
+      for (let m = 0; m < nFilt; m++) s += logE[m] * dct[dBase + m];
+      lfcc[base + k] = s;
+    }
+  }
+
+  // Mean IDR (P90 - P10) for static, delta, delta2
+  const col = new Float64Array(nFrames);
+  const d1 = new Float64Array(nFrames - 1);
+  const d2 = new Float64Array(nFrames - 2);
+  let sumIdr0 = 0, sumIdr1 = 0, sumIdr2 = 0;
+  for (let k = 0; k < nCeps; k++) {
+    for (let t = 0; t < nFrames; t++) col[t] = lfcc[t * nCeps + k];
+    sumIdr0 += percentile(col, 90) - percentile(col, 10);
+    for (let t = 0; t < nFrames - 1; t++) d1[t] = col[t + 1] - col[t];
+    sumIdr1 += percentile(d1, 90) - percentile(d1, 10);
+    for (let t = 0; t < nFrames - 2; t++) d2[t] = d1[t + 1] - d1[t];
+    sumIdr2 += percentile(d2, 90) - percentile(d2, 10);
+  }
+
+  // 8 log-spaced temporal modulation bands spanning 1..50Hz
+  let modN = 1;
+  while (modN < nFrames) modN <<= 1;
+  modN = Math.min(4096, modN);
+  const modRfft = createFFT(modN);
+  const modBins = (modN >> 1) + 1;
+  const fsMod = sr / hopLen;
+  const modDf = fsMod / modN;
+  const modSum = new Float64Array(8);
+  const modCnt = new Int32Array(8);
+  const fHiMod = Math.min(50.0, fsMod / 2.0 - 0.1);
+  const edgesMod = new Float64Array(9);
+  for (let b = 0; b <= 8; b++) edgesMod[b] = Math.exp(Math.log(1.0) + (b / 8) * (Math.log(fHiMod) - Math.log(1.0)));
+  const modIn = new Float32Array(modN);
+  const modW = new Float32Array(modN);
+  modW.fill(1.0);
+  const modPow = new Float64Array(modBins);
+  const useT = Math.min(nFrames, modN);
+
+  for (let k = 0; k < nCeps; k++) {
+    let mean = 0;
+    for (let t = 0; t < useT; t++) mean += lfcc[t * nCeps + k];
+    mean /= useT;
+    for (let t = 0; t < useT; t++) modIn[t] = lfcc[t * nCeps + k] - mean;
+    for (let t = useT; t < modN; t++) modIn[t] = 0;
+    modRfft(modIn, modW, modPow);
+    for (let j = 1; j < modBins; j++) {
+      const f = j * modDf;
+      if (f < 1.0 || f >= fHiMod) continue;
+      for (let b = 0; b < 8; b++) {
+        if (f >= edgesMod[b] && f < edgesMod[b + 1]) {
+          modSum[b] += Math.sqrt(modPow[j]);
+          modCnt[b]++;
+          break;
+        }
+      }
+    }
+  }
+  const modBands = [];
+  for (let b = 0; b < 8; b++) {
+    modBands.push(roundN(modCnt[b] > 0 ? Math.log1p(modSum[b] / modCnt[b]) : 0, 3));
+  }
+
+  return {
+    frames: nFrames,
+    idr_static: roundN(sumIdr0 / nCeps, 3),
+    idr_delta: roundN(sumIdr1 / nCeps, 3),
+    idr_delta2: roundN(sumIdr2 / nCeps, 3),
+    mod_bands: modBands
+  };
+}
+
+function decoderArtifactTest(x, sr, nbins, df, meanLg, segMeanLg, nseg, bw, P) {
+  const cands = P.ARTIFACT_CANDIDATES || [];
+  const excl = new Uint8Array(nbins);
+  for (const fc of cands) {
+    const b = Math.round(fc / df);
+    for (let d = -3; d <= 3; d++) {
+      if (b + d >= 0 && b + d < nbins) excl[b + d] = 1;
+    }
+  }
+  const dLo = Math.max(1, Math.ceil((P.ART_BG_LO || 4.0) / df));
+  const dHi = Math.max(dLo + 1, Math.floor((P.ART_BG_HI || 40.0) / df));
+  const nSide = P.ART_REF_PER_SIDE || 6;
+  const rLo = P.ART_REF_LO || 8.0;
+  const rHi = P.ART_REF_HI || 40.0;
+
+  const bgBuf = new Float64Array(2 * (dHi - dLo + 1) + 4);
+  const refBuf = new Float64Array(2 * nSide + 2);
+
+  function localProm(spec, centerBin) {
+    const pk = Math.max(
+      spec[Math.max(0, centerBin - 1)],
+      spec[Math.min(nbins - 1, Math.max(0, centerBin))],
+      spec[Math.min(nbins - 1, centerBin + 1)]
+    );
+    let cnt = 0;
+    for (let d = dLo; d <= dHi; d++) {
+      const l = centerBin - d;
+      const r = centerBin + d;
+      if (l >= 1 && !excl[l]) bgBuf[cnt++] = spec[l];
+      if (r < nbins - 1 && !excl[r]) bgBuf[cnt++] = spec[r];
+    }
+    if (cnt < 4) return 0.0;
+    return pk - fastMedian(bgBuf, cnt);
+  }
+
+  function excessProm(spec, fc) {
+    const b = Math.round(fc / df);
+    const prom = localProm(spec, b);
+    let rc = 0;
+    for (const side of [-1, 1]) {
+      for (let m = 0; m < nSide; m++) {
+        const offHz = rLo + ((rHi - rLo) * m) / Math.max(1, nSide - 1);
+        const rb = Math.round((fc + side * offHz) / df);
+        if (rb >= 2 && rb < nbins - 2 && !excl[rb]) refBuf[rc++] = localProm(spec, rb);
+      }
+    }
+    const refMed = rc > 0 ? fastMedian(refBuf, rc) : 0.0;
+    return [prom, prom - refMed];
+  }
+
+  const hiLim = bw - 300.0;
+  const candidates = [];
+  for (const fc of cands) {
+    if (fc < P.F_LO || fc > hiLim) continue;
+    const [prom, excess] = excessProm(meanLg, fc);
+    const segExcess = new Array(nseg);
+    for (let g = 0; g < nseg; g++) {
+      segExcess[g] = roundN(excessProm(segMeanLg[g], fc)[1], 2);
+    }
+    candidates.push({
+      f: fc,
+      prom: roundN(prom, 2),
+      excess: roundN(excess, 2),
+      seg_excess: segExcess,
+      seg_med: roundN(percentile(segExcess, 50), 2),
+      seg_q25: roundN(percentile(segExcess, 25), 2)
+    });
+  }
+
+  // Broadband local-minima residual summary (Afchar et al. / Section 3.1.2)
+  let minWin = Math.max(5, Math.round(40.0 / df) | 1);
+  const halfW = minWin >> 1;
+  const minArr = new Float32Array(nbins);
+  for (let i = 0; i < nbins; i++) {
+    let mn = Infinity;
+    const a = Math.max(0, i - halfW), b = Math.min(nbins - 1, i + halfW);
+    for (let j = a; j <= b; j++) if (meanLg[j] < mn) mn = meanLg[j];
+    minArr[i] = mn;
+  }
+  const bgMin = new Float32Array(nbins);
+  let runSum = 0;
+  for (let j = 0; j < Math.min(nbins, halfW + 1); j++) runSum += minArr[j];
+  for (let i = 0; i < nbins; i++) {
+    const a = Math.max(0, i - halfW), b = Math.min(nbins - 1, i + halfW);
+    if (i > 0) {
+      if (i + halfW < nbins) runSum += minArr[i + halfW];
+      if (i - halfW - 1 >= 0) runSum -= minArr[i - halfW - 1];
+    }
+    bgMin[i] = runSum / (b - a + 1);
+  }
+  const posVals = [];
+  const pks = [];
+  let maxDb = 0;
+  for (let i = 1; i < nbins - 1; i++) {
+    const fi = i * df;
+    if (fi < P.F_LO || fi > hiLim) continue;
+    const v = Math.max(0, meanLg[i] - bgMin[i]);
+    posVals.push(v);
+    if (v > maxDb) maxDb = v;
+    if (v > 0.5 && v >= Math.max(0, meanLg[i - 1] - bgMin[i - 1]) && v >= Math.max(0, meanLg[i + 1] - bgMin[i + 1])) {
+      pks.push({ f: roundN(fi, 1), db: roundN(v, 2) });
+    }
+  }
+  pks.sort((a, b) => b.db - a.db);
+  const broadband = {
+    max_db: roundN(maxDb, 2),
+    p99_db: posVals.length ? roundN(percentile(posVals, 99), 2) : 0,
+    top_peaks: pks.slice(0, 8)
+  };
+
+  return {
+    candidates,
+    broadband,
+    lfcc_summary: computeLfccSummary(x, sr, 30.0)
+  };
+}
+
+function createComplexFFT(N) {
+  const bitrev = new Int32Array(N);
+  const logN = Math.round(Math.log2(N));
+  for (let i = 0; i < N; i++) {
+    let x = i, r = 0;
+    for (let b = 0; b < logN; b++) {
+      r = (r << 1) | (x & 1);
+      x >>= 1;
+    }
+    bitrev[i] = r;
+  }
+  const cosTab = [];
+  const sinTab = [];
+  for (let len = 2; len <= N; len <<= 1) {
+    const half = len >> 1;
+    const ct = new Float64Array(half);
+    const st = new Float64Array(half);
+    const angStep = (-2.0 * Math.PI) / len;
+    for (let k = 0; k < half; k++) {
+      ct[k] = Math.cos(angStep * k);
+      st[k] = Math.sin(angStep * k);
+    }
+    cosTab.push(ct);
+    sinTab.push(st);
+  }
+  return function fftInPlace(re, im) {
+    for (let i = 0; i < N; i++) {
+      const j = bitrev[i];
+      if (i < j) {
+        const tr = re[i]; re[i] = re[j]; re[j] = tr;
+        const ti = im[i]; im[i] = im[j]; im[j] = ti;
+      }
+    }
+    let stage = 0;
+    for (let len = 2; len <= N; len <<= 1) {
+      const half = len >> 1;
+      const ct = cosTab[stage++];
+      const st = sinTab[stage - 1];
+      for (let i = 0; i < N; i += len) {
+        for (let k = 0; k < half; k++) {
+          const u = i + k;
+          const v = u + half;
+          const wr = ct[k];
+          const wi = st[k];
+          const vr = re[v] * wr - im[v] * wi;
+          const vi = re[v] * wi + im[v] * wr;
+          re[v] = re[u] - vr;
+          im[v] = im[u] - vi;
+          re[u] += vr;
+          im[u] += vi;
+        }
+      }
+    }
+  };
+}
+
+// Stage 1D: codec frame-rate periodicity in the >2kHz loudness envelope (same maths as lattice.py frame_rate_test)
+const FR_JUDGE_HZ = 25; // 판정에 쓰는 성분. 50Hz는 Opus 코덱(20ms 프레임)도 만들므로 참고만 한다
+const FR_NEAR = 0.06; // Hz. 25/50Hz 옆에 더 센 선이 있는지 보는 범위
+const FR_BANDS = [[2000, 4000], [4000, 6000], [6000, 8000], [8000, 10000], [10000, 12000], [12000, 15000]];
+function computeFrameRate(L, R, sr, P) {
+  const N = 512, H = 128;
+  const n = Math.min(L.length, Math.floor(P.FR_MAX_SEC * sr));
+  const off = Math.floor((L.length - n) / 2);
+  const T = Math.floor((n - N) / H);
+  const bands = FR_BANDS.filter((b) => b[1] <= sr / 2).map((b) => [Math.ceil(b[0] * N / sr), Math.floor(b[1] * N / sr)]);
+  if (T < 2048 || !bands.length) return null;
+
+  const win = new Float64Array(N);
+  for (let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  const env = bands.map(() => new Float64Array(T));
+  const re = new Float64Array(N), im = new Float64Array(N);
+  const fft = createComplexFFT(N);
+  for (let t = 0; t < T; t++) {
+    const o = off + t * H;
+    for (let i = 0; i < N; i++) { re[i] = L[o + i] * win[i]; im[i] = R[o + i] * win[i]; }
+    fft(re, im);
+    for (let b = 0; b < bands.length; b++) {
+      let e = 0;
+      // |L|^2+|R|^2 at bin k = (|Z[k]|^2+|Z[N-k]|^2)/2 for Z = FFT(L + iR)
+      for (let k = bands[b][0]; k <= bands[b][1]; k++) {
+        const m = N - k;
+        e += 0.5 * (re[k] * re[k] + im[k] * im[k] + re[m] * re[m] + im[m] * im[m]);
+      }
+      env[b][t] = Math.log(e + 1e-10);
+    }
+  }
+
+  let M = 1;
+  while (M < T) M <<= 1;
+  const half = M >> 1;
+  const df = sr / H / M;
+  const blk = Math.floor(1 / df + 0.5);
+  const bigFft = createComplexFFT(M);
+  const C = new Float64Array(half);
+  for (const v of env) {
+    const xr = new Float64Array(M), xi = new Float64Array(M);
+    for (let i = 1; i < T; i++) xr[i] = v[i] - v[i - 1];
+    // 타격음이 약한 코덱 주기를 가리지 않도록 큰 변화량을 자름
+    const lim = P.FR_CLIP > 0 ? P.FR_CLIP * xr.slice(0, T).map(Math.abs).sort()[T >> 1] : Infinity;
+    for (let i = 1; i < T; i++) xr[i] = Math.max(-lim, Math.min(lim, xr[i])) * (0.5 - 0.5 * Math.cos(2 * Math.PI * i / T));
+    bigFft(xr, xi);
+    const pw = new Float64Array(half);
+    for (let i = 0; i < half; i++) pw[i] = xr[i] * xr[i] + xi[i] * xi[i];
+    for (let s = 0; s < half; s += blk) {
+      const e = Math.min(half, s + blk);
+      const sorted = pw.slice(s, e).sort();
+      const g = Math.LN2 / (sorted[sorted.length >> 1] + 1e-30) / env.length;
+      for (let i = s; i < e; i++) C[i] += pw[i] * g;
+    }
+  }
+
+  const tol = Math.max(0.008, df * 1.01);
+  const at = (f) => {
+    const a = Math.max(0, Math.floor((f - tol) / df + 0.5)), z = Math.floor((f + tol) / df + 0.5);
+    let m = 0;
+    for (let i = a; i <= z && i < half; i++) if (C[i] > m) m = C[i];
+    return m;
+  };
+  // 박자 배음 검사: f±d, f±2d 중 3곳 이상에 선이 있으면 박자로 설명됨
+  //  좁은 간격(0.4~6Hz): 비슷한 세기(40% 이상)일 때만. 넓은 간격(6~12.6Hz, 8·16분음표): f가 그 정수배일 때 10% 이상
+  const tempoGrid = (f, v) => {
+    const siblings = (g, th) => {
+      let c = 0;
+      for (const m of [-2, -1, 1, 2]) if (f + m * g > 0.3 && at(f + m * g) >= th) c++;
+      return c >= 3;
+    };
+    const step = Math.min(0.01, tol);
+    for (let i = 0; i <= Math.floor(5.6 / step); i++) {
+      const g = 0.4 + i * step;
+      if (siblings(g, Math.max(5.0, 0.4 * v))) return roundN(g, 2);
+    }
+    for (let n = 2; f / n > 6; n++) {
+      if (f / n <= 12.6 && siblings(f / n, Math.max(5.0, 0.1 * v))) return roundN(f / n, 2);
+    }
+    return 0;
+  };
+  return {
+    sec: roundN(n / sr, 1),
+    peaks: P.FR_FREQS.map((f) => {
+      const v = at(f);
+      // 가장 센 선이 정확히 f에 있지 않으면 이웃한 박자선의 옆자락으로 보고 off 표시
+      let k = Math.floor((f - FR_NEAR) / df + 0.5);
+      for (let i = k + 1; i <= Math.floor((f + FR_NEAR) / df + 0.5); i++) if (C[i] > C[k]) k = i;
+      const top = k * df;
+      return { f, v: roundN(v, 2), grid: tempoGrid(top, v), top: roundN(top, 3), off: Math.abs(top - f) > tol };
+    })
+  };
+}
+
+function measureFromSamples(x, sr, P, onProgress, stereo) {
   const NFFT = P.NFFT;
   const HOP = P.HOP;
   const nbins = (NFFT >> 1) + 1;
@@ -2056,33 +2568,6 @@ function measureFromSamples(x, sr, P, onProgress) {
   }
 
   if (onProgress) onProgress(0.55, "포락선 추정 및 잔차 스펙트럼 추출 중...");
-  const SMean = new Float64Array(nbins);
-  const envOut = new Float32Array(nbins);
-  const lgRow = new Float32Array(nbins);
-
-  // Store residuals in-place into the first nKept rows of S (since keptIdx[j] >= j always)
-  for (let j = 0; j < nKept; j++) {
-    const srcBase = keptIdx[j] * nbins;
-    const dstBase = j * nbins;
-    for (let k = 0; k < nbins; k++) {
-      const sVal = S[srcBase + k];
-      SMean[k] += sVal;
-      lgRow[k] = 10.0 * Math.log10(sVal + 1e-12);
-    }
-    medianFilter1DNearest(lgRow, P.ENV_BINS, envOut);
-    for (let k = 0; k < nbins; k++) {
-      S[dstBase + k] = lgRow[k] - envOut[k];
-    }
-    if (onProgress && (j % 40 === 0 || j === nKept - 1)) {
-      onProgress(0.55 + 0.23 * ((j + 1) / nKept), "스펙트럼 잔차 계산 중 (" + (j + 1) + "/" + nKept + ")...");
-    }
-  }
-  for (let k = 0; k < nbins; k++) SMean[k] /= nKept;
-
-  const df = sr / NFFT;
-  const bw = computeBandwidth(nbins, df, SMean, P);
-
-  if (onProgress) onProgress(0.80, "구간 중앙값 및 1단계 카탈로그 검정 중...");
   const nseg = P.NSEG;
   const segBounds = [];
   const q = Math.floor(nKept / nseg);
@@ -2093,6 +2578,49 @@ function measureFromSamples(x, sr, P, onProgress) {
     segBounds.push([cur, cur + len]);
     cur += len;
   }
+
+  const SMean = new Float64Array(nbins);
+  const meanLg = new Float64Array(nbins);
+  const segMeanLg = [];
+  const segCounts = new Int32Array(nseg);
+  for (let g = 0; g < nseg; g++) segMeanLg.push(new Float64Array(nbins));
+  const envOut = new Float32Array(nbins);
+  const lgRow = new Float32Array(nbins);
+
+  // Store residuals in-place into the first nKept rows of S (since keptIdx[j] >= j always)
+  let segIdx = 0;
+  for (let j = 0; j < nKept; j++) {
+    while (segIdx < nseg - 1 && j >= segBounds[segIdx][1]) segIdx++;
+    segCounts[segIdx]++;
+    const segAcc = segMeanLg[segIdx];
+    const srcBase = keptIdx[j] * nbins;
+    const dstBase = j * nbins;
+    for (let k = 0; k < nbins; k++) {
+      const sVal = S[srcBase + k];
+      SMean[k] += sVal;
+      const lv = 10.0 * Math.log10(sVal + 1e-12);
+      lgRow[k] = lv;
+      meanLg[k] += lv;
+      segAcc[k] += lv;
+    }
+    medianFilter1DNearest(lgRow, P.ENV_BINS, envOut);
+    for (let k = 0; k < nbins; k++) {
+      S[dstBase + k] = lgRow[k] - envOut[k];
+    }
+    if (onProgress && (j % 40 === 0 || j === nKept - 1)) {
+      onProgress(0.55 + 0.23 * ((j + 1) / nKept), "스펙트럼 잔차 계산 중 (" + (j + 1) + "/" + nKept + ")...");
+    }
+  }
+  for (let k = 0; k < nbins; k++) {
+    SMean[k] /= nKept;
+    meanLg[k] /= nKept;
+    for (let g = 0; g < nseg; g++) segMeanLg[g][k] /= Math.max(1, segCounts[g]);
+  }
+
+  const df = sr / NFFT;
+  const bw = computeBandwidth(nbins, df, SMean, P);
+
+  if (onProgress) onProgress(0.80, "구간 중앙값 및 1단계(A) 카탈로그 검정 중...");
 
   const med = new Float32Array(nbins);
   const M = [];
@@ -2134,7 +2662,16 @@ function measureFromSamples(x, sr, P, onProgress) {
     stats.catalog.push(c);
   }
 
-  if (onProgress) onProgress(0.92, "2단계 미지 격자 스캔 중...");
+  if (onProgress) onProgress(0.87, "1단계(B) iSTFT·디코더 아티팩트 분석 중...");
+  stats.artifacts = decoderArtifactTest(x, sr, nbins, df, meanLg, segMeanLg, nseg, bw, P);
+
+  const sL = stereo && stereo.L ? stereo.L : null;
+  const sR = stereo && stereo.R ? stereo.R : null;
+
+  if (onProgress) onProgress(0.92, "1단계(D) 코덱 프레임 주기 분석 중...");
+  stats.frame_rate = computeFrameRate(sL || x, sR || sL || x, sr, P);
+
+  if (onProgress) onProgress(0.93, "2단계 미지 격자 스캔 중...");
   const hiLines = persistentLines(nbins, df, M, nseg, med, bw, P);
   const scanRes = scanUnknownLattice(hiLines, P);
   if (scanRes.best) {
@@ -2189,7 +2726,8 @@ function decide(stats, P) {
   const spdMax = ap.SPEED_MAX != null ? ap.SPEED_MAX : P.SPEED_MAX;
 
   let primaryS1 = null;
-  let result = null;
+  let s1aVerdict = null;
+  let s1aDrone = null;
 
   for (const c of (stats.catalog || [])) {
     const z = c.seg_z || [];
@@ -2205,6 +2743,7 @@ function decide(stats, P) {
 
     const ev = {
       stage: 1,
+      substage: "1A",
       catalog: c.name,
       base: c.base,
       speed: roundN(c.speed, 4),
@@ -2225,7 +2764,7 @@ function decide(stats, P) {
 
     if (!(rule1 || rule2)) continue;
     if (droneHit) {
-      result = Object.assign({
+      s1aDrone = Object.assign({
         grade: "수동검토",
         reason: "격자 " + (c.base * c.speed).toFixed(1) + "Hz, 저역 " + Math.round(c.lowband_cov * 100) + "% 충전 (음악적 드론 가능성)"
       }, ev);
@@ -2236,11 +2775,78 @@ function decide(stats, P) {
     const hits = [];
     if (rule1) hits.push("구간수");
     if (rule2) hits.push("하위25%");
-    result = Object.assign({
+    s1aVerdict = Object.assign({
       grade,
       reason: "[" + c.name + "] 격자 일관 (" + hits.join("+") + "), 배속 " + c.speed.toFixed(4)
     }, ev);
     break;
+  }
+
+  // ---- Stage 1B: Parallel Decoder-Guided iSTFT / Upsampling Artifacts (arXiv:2609.32050)
+  const art = stats.artifacts || null;
+  let s1bDiag = null;
+  let s1bVerdict = null;
+  let singleNote = "";
+  if (art && Array.isArray(art.candidates)) {
+    const evalCands = art.candidates.map((cand) => {
+      const segHits = (cand.seg_excess || []).filter((v) => v >= P.ART_SEG_DB).length;
+      const hit = cand.seg_med >= P.ART_EXCESS_DB && segHits >= P.ART_SEG_MIN;
+      const singleStrong = cand.seg_med >= P.ART_SINGLE_STRONG_DB && segHits >= P.ART_SEG_MIN;
+      return Object.assign({}, cand, { seg_hits: segHits, hit, single_strong: singleStrong });
+    });
+    const matched = evalCands.filter((c) => c.hit).sort((a, b) => b.seg_med - a.seg_med);
+    const singleStrong = evalCands.filter((c) => c.single_strong).sort((a, b) => b.seg_med - a.seg_med);
+    const ruleMulti = matched.length >= P.ART_MIN_PEAKS;
+    const ruleSingle = Boolean(P.ART_SINGLE_RULE && singleStrong.length >= 1);
+    const s1bHit = Boolean(P.USE_STAGE1B && (ruleMulti || ruleSingle));
+    if (P.USE_STAGE1B && !s1bHit && singleStrong.length) {
+      const c = singleStrong[0];
+      singleNote = " · 참고: 1B 단독 피크 " + c.f + "Hz(+" + c.seg_med.toFixed(1) + "dB), 단독으로는 판정하지 않음";
+    }
+    const topList = ruleMulti ? matched : singleStrong;
+    s1bDiag = {
+      enabled: Boolean(P.USE_STAGE1B),
+      candidates: evalCands,
+      matched_count: matched.length,
+      single_strong_count: singleStrong.length,
+      rule_multi: ruleMulti,
+      rule_single: ruleSingle,
+      is_hit: s1bHit,
+      top_peaks: topList.map((c) => c.f),
+      broadband: art.broadband || null,
+      lfcc_summary: art.lfcc_summary || null
+    };
+    if (s1bHit) {
+      const topStr = topList.slice(0, 4).map((c) => (Number.isInteger(c.f) ? c.f : c.f.toFixed(1)) + "Hz(+" + c.seg_med.toFixed(1) + "dB)").join(", ");
+      const gradeB = (singleStrong.length >= 1 || matched.length >= 3) ? "강한 의심" : "약한 의심";
+      s1bVerdict = {
+        grade: gradeB,
+        stage: 1,
+        substage: "1B",
+        art_matched: matched.length,
+        art_peaks: topList.map((c) => c.f),
+        lowband_cov: primaryS1 ? primaryS1.lowband_cov : null,
+        reason: "[1B iSTFT/디코더 아티팩트] " + topList.length + "개 후보 일관 검출 (" + topStr + ")"
+      };
+    }
+  }
+
+  let result = null;
+  if (s1aDrone) {
+    result = s1aDrone;
+  } else if (s1aVerdict && s1bVerdict) {
+    const grade = (s1aVerdict.grade === "강한 의심" || s1bVerdict.grade === "강한 의심") ? "강한 의심" : "약한 의심";
+    result = Object.assign({}, s1aVerdict, {
+      grade,
+      substage: "1A+1B",
+      art_matched: s1bVerdict.art_matched,
+      art_peaks: s1bVerdict.art_peaks,
+      reason: "[1A+1B 병렬 탐지] " + s1aVerdict.reason + " | " + s1bVerdict.reason
+    });
+  } else if (s1aVerdict) {
+    result = s1aVerdict;
+  } else if (s1bVerdict) {
+    result = s1bVerdict;
   }
 
   const s = stats.scan || { score: 0, n_lines: 0, best: null };
@@ -2259,11 +2865,25 @@ function decide(stats, P) {
     is_drone: s2Drone
   };
 
+  // ---- Stage 1D: 다른 단계가 모두 미검출일 때만, 최대 '약한 의심'
+  const fr = stats.frame_rate || null;
+  const s1dPeaks = fr ? fr.peaks.map((p) => Object.assign({}, p, { hit: p.f === FR_JUDGE_HZ && p.v >= P.FR_MIN && !p.grid && !p.off })) : [];
+  const s1dHits = P.USE_STAGE1D ? s1dPeaks.filter((p) => p.hit) : [];
+  const s1dDiag = fr ? { enabled: Boolean(P.USE_STAGE1D), sec: fr.sec, peaks: s1dPeaks, is_hit: s1dHits.length > 0 } : null;
+
   if (!result) {
-    if (!b || s.score < P.SCORE_FLAG) {
+    if ((!b || s.score < P.SCORE_FLAG) && s1dHits.length) {
+      result = Object.assign({}, s2Ev, {
+        grade: "약한 의심",
+        stage: 1,
+        substage: "1D",
+        fr_peaks: s1dHits.map((p) => p.f),
+        reason: "[1D 코덱 프레임 주기] " + s1dHits.map((p) => p.f + "Hz(" + p.v.toFixed(1) + "배)").join(", ") + ", 박자와 무관 (탐색 단계 지표: 추가 확인 필요)"
+      });
+    } else if (!b || s.score < P.SCORE_FLAG) {
       result = Object.assign({
         grade: "통과",
-        reason: "격자 없음 (판단 보류: 격자 부재가 사람 제작의 증명은 아님)"
+        reason: "격자 없음 (판단 보류: 격자 부재가 사람 제작의 증명은 아님)" + singleNote
       }, s2Ev);
     } else if (s2Drone) {
       result = Object.assign({
@@ -2278,7 +2898,7 @@ function decide(stats, P) {
     }
   }
 
-  result._diag = { s1: primaryS1, s2: s2Ev };
+  result._diag = { s1: primaryS1, s1b: s1bDiag, s1d: s1dDiag, s2: s2Ev };
   return result;
 }
 // === LATTICE_ENGINE_END ===
@@ -2322,6 +2942,44 @@ function decide(stats, P) {
       label: "배속 경계 제외 폭",
       min: 0.0, max: 0.03, step: 0.001,
       desc: "추정 배속이 탐색 끝(0.90/1.10)에서 이 값 이내면 1단계 제외 후 2단계로 넘김"
+    },
+    {
+      group: "1단계(B) iSTFT·디코더 아티팩트 판정",
+      key: "ART_EXCESS_DB",
+      label: "초과 돌출도 기준 (ΔP)",
+      min: 1.0, max: 8.0, step: 0.1,
+      desc: "주변 참조(8~40Hz) 대비 후보 주파수 구간 중앙값 초과 돌출도 하한 (dB)"
+    },
+    {
+      key: "ART_SEG_DB",
+      label: "개별 구간 ΔP 기준",
+      min: 0.5, max: 6.0, step: 0.1,
+      desc: "각 구간에서 아티팩트가 보인다고 인정하는 ΔP 기준 (dB)"
+    },
+    {
+      key: "ART_SEG_MIN",
+      label: "후보 최소 일관 구간 수",
+      min: 2, max: 8, step: 1, isInt: true,
+      desc: "후보 주파수가 유지되어야 할 최소 구간 수 (기본 6/8)"
+    },
+    {
+      key: "ART_MIN_PEAKS",
+      label: "최소 검출 후보 수",
+      min: 1, max: 5, step: 1, isInt: true,
+      desc: "규칙 ①: 서로 다른 iSTFT/업샘플링 후보 주파수 최소 일치 개수"
+    },
+    {
+      key: "ART_SINGLE_STRONG_DB",
+      label: "단독 강력 피크 기준",
+      min: 3.0, max: 12.0, step: 0.2,
+      desc: "후보 하나가 이 값 이상이면 강력 피크로 봅니다. 규칙 ①을 충족한 곡은 강한 의심으로 올리고, 단독이면 규칙 ②를 켰을 때만 판정합니다"
+    },
+    {
+      group: "1단계(D) 코덱 프레임 주기 판정",
+      key: "FR_MIN",
+      label: "프레임 주기 배수 기준",
+      min: 4.0, max: 30.0, step: 0.5,
+      desc: "25Hz 성분이 주변 배경의 몇 배 이상이어야 하는지. 잠정값 (Lyria 6곡 중 5곡 15.7~55.5, 사람 17건 최대 5.5)"
     },
     {
       group: "2단계 미지 격자 판정",
@@ -2381,7 +3039,7 @@ function decide(stats, P) {
       stats: st,
       defaultVerdict: decide(st, makeParams())
     })),
-    uploaded: [], // { id, source:'uploaded', name, fileName, stats, visual, c2pa, audioUrl, measureMs, defaultVerdict, rawAudio: {x, sr} }
+    uploaded: [], // { id, source:'uploaded', name, fileName, stats, visual, c2pa, audioUrl, measureMs, defaultVerdict, rawAudio: {x, xL, xR, sr} }
     useC2paStage0: true,
     selectedId: "bench-0",
     groupFilter: "ALL",
@@ -2391,6 +3049,7 @@ function decide(stats, P) {
     sortDir: 1,
     spectrumZoom: "full",
     showCatGrid: true,
+    showArtGrid: true,
     showScanGrid: true,
     showLines: true,
     scatterHits: []
@@ -2558,9 +3217,12 @@ function decide(stats, P) {
       const len = audioBuf.length;
       const nCh = audioBuf.numberOfChannels;
       const mono = new Float32Array(len);
+      let xL = null, xR = null;
       if (nCh === 1) {
         mono.set(audioBuf.getChannelData(0));
       } else {
+        xL = new Float32Array(audioBuf.getChannelData(0));
+        xR = new Float32Array(audioBuf.getChannelData(1));
         for (let c = 0; c < nCh; c++) {
           const ch = audioBuf.getChannelData(c);
           for (let i = 0; i < len; i++) mono[i] += ch[i];
@@ -2568,7 +3230,7 @@ function decide(stats, P) {
         const inv = 1.0 / nCh;
         for (let i = 0; i < len; i++) mono[i] *= inv;
       }
-      return { x: mono, sr };
+      return { x: mono, xL, xR, sr };
     } finally {
       try { await ctx.close(); } catch (_) {}
     }
@@ -2577,17 +3239,19 @@ function decide(stats, P) {
   // ---------------------------------------------------------------------------
   // Web Worker Execution with Main-Thread Fallback
   // ---------------------------------------------------------------------------
-  function runMeasureInWorker(x, sr, P, onProgress) {
+  function runMeasureInWorker(x, sr, P, onProgress, xL, xR) {
+    const stereoArg = (xL && xR) ? { L: xL, R: xR } : null;
     return new Promise((resolve, reject) => {
       try {
         const engineCode = document.getElementById("lattice-engine-src").textContent;
         const workerGlue = `
           self.onmessage = function(ev) {
             try {
-              const { x, sr, P } = ev.data;
+              const { x, xL, xR, sr, P } = ev.data;
+              const stereo = (xL && xR) ? { L: xL, R: xR } : null;
               const res = measureFromSamples(x, sr, P, function(pct, msg) {
                 self.postMessage({ type: 'progress', pct: pct, msg: msg });
-              });
+              }, stereo);
               self.postMessage({ type: 'done', res: res });
             } catch (err) {
               self.postMessage({ type: 'error', message: err && err.message ? err.message : String(err) });
@@ -2617,19 +3281,28 @@ function decide(stats, P) {
           // Fallback to main thread
           setTimeout(() => {
             try {
-              resolve(measureFromSamples(x, sr, P, onProgress));
+              resolve(measureFromSamples(x, sr, P, onProgress, stereoArg));
             } catch (e) {
               reject(e);
             }
           }, 20);
         };
-        // Pass copy of buffer so rawAudio stays reusable for re-analysis
+        // Pass copies of buffers so rawAudio stays reusable for re-analysis
         const copy = new Float32Array(x);
-        worker.postMessage({ x: copy, sr, P }, [copy.buffer]);
+        const transfers = [copy.buffer];
+        const msg = { x: copy, xL: null, xR: null, sr, P };
+        if (xL && xR) {
+          const copyL = new Float32Array(xL);
+          const copyR = new Float32Array(xR);
+          msg.xL = copyL;
+          msg.xR = copyR;
+          transfers.push(copyL.buffer, copyR.buffer);
+        }
+        worker.postMessage(msg, transfers);
       } catch (_) {
         setTimeout(() => {
           try {
-            resolve(measureFromSamples(x, sr, P, onProgress));
+            resolve(measureFromSamples(x, sr, P, onProgress, stereoArg));
           } catch (e) {
             reject(e);
           }
@@ -2655,13 +3328,13 @@ function decide(stats, P) {
         const t0 = performance.now();
         const rawBuf = await file.arrayBuffer();
         const c2paInfo = inspectC2PA(rawBuf);
-        const { x, sr } = await decodeAudioFile(file, rawBuf);
+        const { x, xL, xR, sr } = await decodeAudioFile(file, rawBuf);
         const res = await runMeasureInWorker(x, sr, state.params, (pct, msg) => {
           const p = Math.round(pct * 100);
           progLabel.textContent = "[" + file.name + "] " + msg;
           progPct.textContent = p + "%";
           progFill.style.width = p + "%";
-        });
+        }, xL, xR);
         const elapsed = Math.round(performance.now() - t0);
         res.stats.name = file.name;
         res.stats.path = file.name;
@@ -2675,7 +3348,7 @@ function decide(stats, P) {
           c2pa: c2paInfo,
           audioUrl: URL.createObjectURL(file),
           measureMs: elapsed,
-          rawAudio: { x, sr },
+          rawAudio: { x, xL, xR, sr },
           defaultVerdict: decide(res.stats, makeParams())
         };
         state.uploaded.unshift(item);
@@ -2705,7 +3378,7 @@ function decide(stats, P) {
         progLabel.textContent = "[" + item.name + "] 재분석: " + msg;
         progPct.textContent = p + "%";
         progFill.style.width = p + "%";
-      });
+      }, item.rawAudio.xL, item.rawAudio.xR);
       res.stats.name = item.name;
       res.stats.path = item.name;
       res.stats.group = "업로드";
@@ -2777,6 +3450,9 @@ function decide(stats, P) {
   }
 
   function syncDecisionInputs() {
+    document.getElementById("chkUseStage1B").checked = Boolean(state.params.USE_STAGE1B);
+    document.getElementById("chkUseStage1D").checked = Boolean(state.params.USE_STAGE1D);
+    document.getElementById("chkArtSingle").checked = Boolean(state.params.ART_SINGLE_RULE);
     let modCount = 0;
     for (const meta of DECISION_META) {
       const v = state.params[meta.key];
@@ -2806,6 +3482,7 @@ function decide(stats, P) {
       const pObj = PRESETS[pName];
       let match = true;
       for (const k of DECISION_KEYS) {
+        if (k === "USE_STAGE1B" || k === "USE_STAGE1D" || k === "ART_SINGLE_RULE") continue;
         const expected = k in pObj ? pObj[k] : DEFAULT_PARAMS[k];
         if (Math.abs(state.params[k] - expected) > 1e-9) { match = false; break; }
       }
@@ -2943,7 +3620,7 @@ function decide(stats, P) {
       <span class="meta-pill">샘플레이트 <b class="num">${st.sr} Hz</b></span>
       <span class="meta-pill">유효 대역폭 <b class="num">${st.bw} Hz</b></span>
       <span class="meta-pill">길이 <b class="num">${st.duration}s</b></span>
-      <span class="meta-pill">판정 단계 <b>${v.stage}단계</b></span>
+      <span class="meta-pill">판정 단계 <b>${v.stage}단계${v.substage ? " (" + v.substage + ")" : ""}</b></span>
     `;
 
     const audioEl = document.getElementById("heroAudio");
@@ -2955,9 +3632,11 @@ function decide(stats, P) {
       audioEl.classList.add("hidden");
     }
 
-    // Flow bar (4 stages: Stage 0 C2PA -> Stage 1 Catalog -> Drone -> Stage 2 Unknown)
+    // Flow bar (6 cards: Stage 0 C2PA -> Stage 1A || 1B parallel, 1D -> Drone -> Stage 2 Unknown)
+    const d1b = v._diag.s1b;
     const c2paHit = c2pa && c2pa.isAiDeclared;
     const s1Hit = d1 && (d1.rule_nseg || d1.rule_q25) && !d1.is_edge;
+    const s1bHit = Boolean(d1b && d1b.is_hit);
     const droneHit = (d1 && (d1.rule_nseg || d1.rule_q25) && d1.is_drone) || (v.acousticStage === 2 && d2.is_drone);
     const s2Hit = v.acousticStage === 2 && d2.D != null && d2.score >= state.params.SCORE_FLAG && !d2.is_drone;
 
@@ -2967,6 +3646,22 @@ function decide(stats, P) {
     const c2paSubTxt = item.source !== "uploaded"
       ? "메타데이터 미저장"
       : (!c2pa || !c2pa.present ? "제거됨 또는 미지원" : escapeHtml(c2pa.claimGenerator || c2pa.provider || "C2PA"));
+
+    const d1d = v._diag.s1d;
+    const s1dHit = Boolean(d1d && d1d.is_hit);
+    const s1dStatusTxt = !d1d ? "캐시(미포함)" : (!d1d.enabled ? "비활성(OFF)" : (s1dHit ? "주기 탐지" : "기준 미달"));
+    const s1dSubTxt = !d1d
+      ? "재분석 시 측정"
+      : d1d.peaks.map((p) => p.f + "Hz " + p.v.toFixed(1) + "배" + (p.v < state.params.FR_MIN || p.hit ? "" : (p.off ? "(이웃 선)" : p.grid ? "(박자)" : "(참고)"))).join(", ");
+
+    const s1bStatusTxt = !d1b
+      ? "캐시(미포함)"
+      : (!d1b.enabled ? "비활성(OFF)" : (s1bHit ? "아티팩트 탐지" : "기준 미달"));
+    const s1bSubTxt = !d1b
+      ? "재분석 시 측정"
+      : (s1bHit
+          ? d1b.top_peaks.slice(0, 3).map((f) => (Number.isInteger(f) ? f : f.toFixed(1))).join("/") + "Hz"
+          : "일치 후보 " + d1b.matched_count + "/" + d1b.candidates.length);
 
     document.getElementById("flowBar").innerHTML = `
       <div class="flow-step ${c2paHit ? "c2pa-hit" : ""}">
@@ -2978,10 +3673,24 @@ function decide(stats, P) {
       </div>
       <div class="flow-step ${s1Hit && !droneHit ? "hit" : ""}">
         <div class="flow-step-head">
-          <span>1단계 카탈로그</span>
+          <span>1A 카탈로그 격자</span>
           <span class="${s1Hit ? "pill-ok" : "pill-fail"}">${d1 ? (d1.is_edge ? "배속경계→2단계" : (s1Hit ? "격자 일치" : "기준 미달")) : "없음"}</span>
         </div>
         <div class="dim num">구간 ${d1 ? d1.n_seg + "/" + d1.nseg_total : "-"}, q25 ${d1 ? d1.seg_q25 : "-"}, med ${d1 ? d1.seg_med : "-"}</div>
+      </div>
+      <div class="flow-step ${s1bHit ? "art-hit" : ""}">
+        <div class="flow-step-head">
+          <span>1B iSTFT·디코더 (OR)</span>
+          <span class="${s1bHit ? "pill-art" : "pill-fail"}">${s1bStatusTxt}</span>
+        </div>
+        <div class="dim num">${s1bSubTxt}</div>
+      </div>
+      <div class="flow-step ${s1dHit ? "hit" : ""}">
+        <div class="flow-step-head">
+          <span>1D 프레임 주기</span>
+          <span class="${s1dHit ? "pill-ok" : "pill-fail"}">${s1dStatusTxt}</span>
+        </div>
+        <div class="dim num">${s1dSubTxt}</div>
       </div>
       <div class="flow-step ${droneHit ? "warn" : ""}">
         <div class="flow-step-head">
@@ -2993,7 +3702,7 @@ function decide(stats, P) {
       <div class="flow-step ${s2Hit ? "hit" : ""}">
         <div class="flow-step-head">
           <span>2단계 미지 격자</span>
-          <span class="${s2Hit ? "pill-ok" : "pill-fail"}">${v.acousticStage === 1 ? "1단계에서 종결" : (s2Hit ? "미지 격자 탐지" : "통과")}</span>
+          <span class="${s2Hit ? "pill-ok" : "pill-fail"}">${v.acousticStage === 1 && v.substage !== "1D" ? "1단계에서 종결" : (s2Hit ? "미지 격자 탐지" : "통과")}</span>
         </div>
         <div class="dim num">점수 ${d2.score}, D=${d2.D != null ? d2.D + "Hz" : "-"}, 라인 ${d2.matched != null ? d2.matched + "/" + d2.lattice_pts : "-"}</div>
       </div>
@@ -3027,7 +3736,7 @@ function decide(stats, P) {
             <div class="c2pa-kv"><span>Manifest URN</span><span>${escapeHtml(c2pa.manifestUrn || "-")}</span></div>
             <div class="c2pa-kv" style="grid-column:1 / -1;"><span>액션 내역 (c2pa.actions)</span><span style="text-align:right;">${actionsHtml}</span></div>
           </div>
-          <div class="c2pa-note">※ ${escapeHtml(c2pa.trustNote)} · 선언된 음향 격자 판정 결과: <b>${escapeHtml(v.acousticGrade)}</b></div>
+          <div class="c2pa-note">※ ${escapeHtml(c2pa.trustNote)} · C2PA를 제외한 음향 판정 결과: <b>${escapeHtml(v.acousticGrade)}</b></div>
         `;
       } else {
         c2paPanel.classList.remove("detected");
@@ -3036,7 +3745,7 @@ function decide(stats, P) {
             <span>🔐 0단계 C2PA Content Credentials 분석 결과</span>
             <span class="pill-fail">C2PA 미포함</span>
           </h4>
-          <div class="muted" style="font-size:12px;">이 파일에는 C2PA 매니페스트가 포함되어 있지 않습니다. (원본 생성기 미지원 또는 재인코딩·변환 과정에서 제거되었을 수 있으며, 아래 1·2단계 음향 격자 판정 결과로 평가합니다.)</div>
+          <div class="muted" style="font-size:12px;">이 파일에는 C2PA 매니페스트가 포함되어 있지 않습니다. (원본 생성기 미지원 또는 재인코딩·변환 과정에서 제거되었을 수 있으며, 아래 1·2단계 음향 판정 결과로 평가합니다.)</div>
         `;
       }
     } else {
@@ -3078,6 +3787,85 @@ function decide(stats, P) {
       <tr><td>2단계 저역 드론 충전율</td><td>${d2.lowband_cov != null ? Math.round(d2.lowband_cov * 100) + "%" : "-"} (${d2.lowband_pts || 0}점)</td></tr>
     `;
 
+    // Stage 1D Card (codec frame-rate periodicity)
+    const s1dCard = document.getElementById("s1dCard");
+    s1dCard.classList.toggle("hidden", !d1d);
+    s1dCard.classList.toggle("detected", s1dHit);
+    if (d1d) {
+      const frMin = state.params.FR_MIN;
+      const rows = d1d.peaks.map((p) => {
+        const why = p.hit ? "검출: 박자로 설명되지 않음"
+          : p.v < frMin ? "기준 미달"
+          : p.off ? "제외: 더 센 선이 " + p.top.toFixed(3) + "Hz에 있음 (이웃한 박자선)"
+          : p.grid ? "제외: " + p.grid + "Hz 간격 박자선의 일부"
+          : "참고만 함: Opus 코덱도 50Hz를 만듦";
+        return `<tr><td>${p.f}Hz</td><td><span class="num">${p.v.toFixed(1)}배</span> <span class="${p.hit ? "pill-art" : "pill-fail"}">${why}</span></td></tr>`;
+      }).join("");
+      s1dCard.innerHTML = `
+        <h4 style="display:flex; justify-content:space-between; gap:8px; margin:0 0 8px;">
+          <span>1단계(D): 코덱 프레임 주기 (탐색 단계)</span>
+          <span class="${s1dHit ? "pill-art" : "pill-fail"}">${s1dStatusTxt}</span>
+        </h4>
+        <table class="kv-table">${rows}</table>
+        <div class="dim" style="font-size:11.5px; margin-top:8px;">곡 중앙 ${d1d.sec}초 측정, 기준 ${frMin}배. 다른 단계가 모두 미검출일 때만 최종 판정에 반영됩니다. 참고 실측(2026-12-22): 25Hz 기준 Lyria 6곡 중 5곡 검출(15.7~55.5배), 사람 17건 오탐 0(최대 5.5배).</div>
+      `;
+    }
+
+    // Stage 1B Card (Decoder-Guided iSTFT / Upsampling Artifacts)
+    const s1bCard = document.getElementById("s1bCard");
+    if (d1b) {
+      s1bCard.classList.remove("hidden");
+      s1bCard.classList.toggle("detected", s1bHit);
+      const bb = d1b.broadband;
+      const lf = d1b.lfcc_summary;
+      const modAvg = lf && lf.mod_bands ? (lf.mod_bands.reduce((a, b) => a + b, 0) / lf.mod_bands.length).toFixed(2) : "-";
+      const rowsHtml = d1b.candidates
+        .slice()
+        .sort((a, b) => b.seg_med - a.seg_med)
+        .map((c) => {
+          const stCls = c.hit || c.single_strong ? "pill-art" : "pill-fail";
+          const stTxt = c.single_strong ? (s1bHit ? "강력" : "단독(참고)") : (c.hit ? "검출" : "미달");
+          return `<tr class="${c.hit || c.single_strong ? "art-row-hit" : ""}">
+            <td>${Number.isInteger(c.f) ? c.f : c.f.toFixed(2)} Hz</td>
+            <td>${c.prom.toFixed(2)} dB</td>
+            <td>${c.excess.toFixed(2)} dB</td>
+            <td><b>${c.seg_med.toFixed(2)} dB</b></td>
+            <td>${c.seg_hits} / ${c.seg_excess.length}</td>
+            <td><span class="${stCls}">${stTxt}</span></td>
+          </tr>`;
+        }).join("");
+
+      s1bCard.innerHTML = `
+        <h4>
+          <span>🔬 1단계(B): iSTFT·업샘플링 디코더 아티팩트 분석 <span class="dim" style="font-weight:400;">(Liu &amp; Liu, arXiv:2609.32050)</span></span>
+          <span class="${s1bHit ? "pill-art" : "pill-fail"}">${!d1b.enabled ? "비활성(OFF)" : (s1bHit ? `탐지 (일치 ${d1b.matched_count}개)` : `기준 미달 (일치 ${d1b.matched_count}개)`)}</span>
+        </h4>
+        <div class="s1b-summary-row">
+          <span class="meta-pill">광대역 잔차 최대 <b class="num">${bb ? bb.max_db.toFixed(2) + " dB" : "-"}</b></span>
+          <span class="meta-pill">광대역 잔차 P99 <b class="num">${bb ? bb.p99_db.toFixed(2) + " dB" : "-"}</b></span>
+          <span class="meta-pill">LFCC 정적/Δ/ΔΔ IDR <b class="num">${lf ? `${lf.idr_static} / ${lf.idr_delta} / ${lf.idr_delta2}` : "-"}</b></span>
+          <span class="meta-pill">시간 변조 평균(1~50Hz) <b class="num">${modAvg}</b></span>
+        </div>
+        <div class="s1b-table-wrap">
+          <table class="s1b-table">
+            <thead>
+              <tr>
+                <th>후보 주파수</th>
+                <th>국소 돌출도(P)</th>
+                <th>전체 ΔP</th>
+                <th>구간 중앙값 ΔP (≥${state.params.ART_EXCESS_DB})</th>
+                <th>일관 구간 (ΔP≥${state.params.ART_SEG_DB}, ≥${state.params.ART_SEG_MIN})</th>
+                <th>상태</th>
+              </tr>
+            </thead>
+            <tbody>${rowsHtml}</tbody>
+          </table>
+        </div>
+      `;
+    } else {
+      s1bCard.classList.add("hidden");
+    }
+
     // Spectrum Canvas
     const specBox = document.getElementById("spectrumBox");
     if (item.visual) {
@@ -3099,6 +3887,10 @@ function decide(stats, P) {
     if (state.spectrumZoom === "mid") return [2800, Math.min(10500, nyquist)];
     if (state.spectrumZoom === "high") return [9500, nyquist];
     return [0, nyquist];
+  }
+
+  function vDiagS1b(verdict) {
+    return verdict && verdict._diag && verdict._diag.s1b ? verdict._diag.s1b.top_peaks : [];
   }
 
   function setupHiDPICanvas(canvas, cssHeight) {
@@ -3232,6 +4024,32 @@ function decide(stats, P) {
         ctx.moveTo(x, pad.t);
         ctx.lineTo(x, pad.t + ph);
         ctx.stroke();
+      }
+      ctx.restore();
+    }
+
+    // Stage 1B Decoder-Guided Artifact Candidate Markers
+    const artData = st.artifacts && st.artifacts.candidates;
+    if (state.showArtGrid && artData) {
+      ctx.save();
+      ctx.font = "10px ui-monospace, monospace";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "top";
+      for (const c of artData) {
+        if (c.f < fMin || c.f > fMax) continue;
+        const matched = (vDiagS1b(verdict) || []).includes(c.f);
+        const x = xOf(c.f);
+        ctx.strokeStyle = matched ? "rgba(236, 72, 153, 0.90)" : "rgba(244, 114, 182, 0.25)";
+        ctx.lineWidth = matched ? 1.8 : 1;
+        ctx.setLineDash(matched ? [5, 2] : [2, 5]);
+        ctx.beginPath();
+        ctx.moveTo(x, pad.t);
+        ctx.lineTo(x, pad.t + ph);
+        ctx.stroke();
+        if (matched) {
+          ctx.fillStyle = "#f9a8d4";
+          ctx.fillText((c.f >= 1000 ? (c.f / 1000).toFixed(c.f % 1000 === 0 ? 0 : 1) + "k" : c.f), x, pad.t + 2);
+        }
       }
       ctx.restore();
     }
@@ -3620,6 +4438,7 @@ function decide(stats, P) {
 
     document.getElementById("btnResetDefaults").addEventListener("click", () => {
       for (const k of DECISION_KEYS) state.params[k] = DEFAULT_PARAMS[k];
+      document.getElementById("chkUseStage1B").checked = Boolean(state.params.USE_STAGE1B);
       renderAll();
       showToast("판정 파라미터가 기본값으로 복원되었습니다.");
     });
@@ -3638,6 +4457,21 @@ function decide(stats, P) {
 
     document.getElementById("chkUseC2paStage0").addEventListener("change", (e) => {
       state.useC2paStage0 = e.target.checked;
+      renderLiveVerdicts();
+    });
+
+    document.getElementById("chkUseStage1B").addEventListener("change", (e) => {
+      state.params.USE_STAGE1B = e.target.checked;
+      renderLiveVerdicts();
+    });
+
+    document.getElementById("chkArtSingle").addEventListener("change", (e) => {
+      state.params.ART_SINGLE_RULE = e.target.checked;
+      renderLiveVerdicts();
+    });
+
+    document.getElementById("chkUseStage1D").addEventListener("change", (e) => {
+      state.params.USE_STAGE1D = e.target.checked;
       renderLiveVerdicts();
     });
 
@@ -3668,6 +4502,10 @@ function decide(stats, P) {
     // Spectrum controls
     document.getElementById("chkShowCatGrid").addEventListener("change", (e) => {
       state.showCatGrid = e.target.checked;
+      renderInspector();
+    });
+    document.getElementById("chkShowArtGrid").addEventListener("change", (e) => {
+      state.showArtGrid = e.target.checked;
       renderInspector();
     });
     document.getElementById("chkShowScanGrid").addEventListener("change", (e) => {

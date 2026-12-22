@@ -1,6 +1,6 @@
 # AI 음악 생성 모델별 다층 탐지 매트릭스 (`MODEL_MATRIX.md`)
 
-> **작성일:** 2026-12-21  
+> **작성일:** 2026-12-21 (최종 갱신 2026-12-22)  
 > **목적:** Suno 외 다양한 상용·오픈소스 AI 음악 모델의 **스펙트럼 격자(Lattice)·시간축 주기성·C2PA 메타데이터·비가청 워터마크** 특성을 비교하고, 향후 신규 모델 샘플 추가 시 활용할 표준 프로파일링 절차를 정의합니다.
 
 ---
@@ -9,7 +9,7 @@
 
 본 문서의 모든 항목은 출처에 따라 두 가지로 명확히 구분합니다.
 
-- **`[직접 실측]`**: 본 프로젝트의 실제 오디오 파일(또는 합성 주입 실험)을 [lattice.py](file:///Users/nate.mini/Desktop/AI%20Music%20detector/lattice.py) / [dashboard.html](file:///Users/nate.mini/Desktop/AI%20Music%20detector/dashboard.html) 및 정밀 포렌식 스크립트로 직접 측정한 결과입니다.
+- **`[직접 실측]`**: 본 프로젝트의 실제 오디오 파일(또는 합성 주입 실험)을 [lattice.py](./lattice.py) / [dashboard.html](./dashboard.html) 및 정밀 포렌식 스크립트로 직접 측정한 결과입니다.
 - **`[문헌·아키텍처 분석]`**: ISMIR 2025 최우수 논문(*"A Fourier Explanation of AI-music Artifacts"*, Deezer Research), ACE-Step 논문, 각 서비스의 공개 프로비넌스/워터마크 문서 등을 기반으로 정리한 예측·특성입니다. **실제 샘플 확보 후 실측 보정이 필요합니다.**
 
 ---
@@ -19,7 +19,7 @@
 | 모델 / 코덱 | 근거 구분 | 0단계 C2PA 메타데이터 | 비가청 워터마크 (파형 내) | 1·2단계 주파수 격자 (`lattice.py`) | 시간축 프레임 주기성 | 현재 탐지기 판정 / 핵심 메모 |
 |---|---|---|---|---|---|---|
 | **Suno** (`v6` / 2026-11~12, 11건) | `[직접 실측]` | **있음** (`Suno v6`, `c2pa.claim.v2`, `com.suno.provenance`, `Suno C2PA Root CA`, `DigiCert` TSA) | **소프트 바인딩 명시** (`com.suno.fingerprint.v4`) | **매우 강함** — `200.0Hz` 격자 (원본·변형 `z=3.93~9.84`, 희석 `3.38~3.60`) | **있음** — 고역 포락선에 `50/100/150/200Hz` 빗살(`+16.3dB` 확인) | **0단계 + 1·2단계 이중 탐지 (11/11, 100%)**. MP3/AAC 재인코딩·피치/배속 변형에도 강건 |
-| **Google Generative AI / Lyria** (1건, 44.1kHz MP3 192k) | `[직접 실측]` | **있음** (`Google C2PA Core Generator Library`, `Google C2PA Media Services 1P ICA G3`, `trainedAlgorithmicMedia`) | **있음 (SynthID 명시)** — `c2pa.actions.v2`에 *"Applied imperceptible SynthID watermark"* 기록 | **없음 (무격자)** — `z=1.93`, `1/8`구간, `5kHz+` 지속 라인 1개(`15,981Hz`), `s2=0.00` | **없음** — `120 BPM` (`2.000Hz`) 반주 리듬 펄스만 존재(아웃트로 소멸) | **음향(`lattice.py`) 미탐 → 0단계 C2PA 추가로 즉시 탐지 (`C2PA AI 확인`)**. 메타데이터 제거 시 SynthID API 연동 필요 |
+| **Google Lyria** (6건: Google 44.1kHz MP3 192k 3건, Producer.ai 48kHz MP3 128k 3건) | `[직접 실측]` | **있음** — Google 3건은 `Google C2PA Core Generator Library`, Producer.ai 3건은 `producer_ai 1.0.0` (모두 `trainedAlgorithmicMedia`) | **있음 (Google 3건에 SynthID 명시)** — *"Applied imperceptible SynthID watermark"* 기록 | **없음 (무격자)** — `1A`·`1B`·`2단계` 6건 모두 미검출 | **있음** — 박자와 별개인 `25Hz` 성분 (5건에서 배경의 15.7~55.5배) | **0단계 6/6 + `1D` 5/6 (`약한 의심`)**. 125BPM처럼 박자가 25Hz에 놓이는 곡은 `1D`가 놓침. 확실한 판정에는 SynthID API 연동 필요 |
 | **EnCodec** (합성 주입 4건) | `[직접 실측]` | 해당 없음 (신경망 코덱) | 없음 | **있음** — `D ≈ 600.0Hz` (`3 × 200Hz`, `-30dB` `s2=10.19~24.09`) | 미측정 | **-30dB 전량 탐지**, 단 `600Hz = 3×200Hz` 정수배라 1단계 Suno 카탈로그와 충돌 표기 |
 | **DAC** (Descript Audio Codec, 합성 주입 4건) | `[직접 실측]` | 해당 없음 (신경망 코덱) | 없음 | **있음** — `D ≈ 689.2Hz` (`44100/64`, `-30dB` `s2=10.40~31.18`) | 미측정 | **2단계 `미지 격자`로 정확히 탐지** (`-30dB` 2/2, `-40dB` 1/2) |
 | **Udio** (상용, 44.1kHz 네이티브) | `[문헌·아키텍처 분석]` | 버전·플랜별 상이 (추후 실측 확인 필요) | 상용 워터마크/프로비넌스 도입 동향 확인 필요 | **유력** — ISMIR 2025에서 디컨볼루션 기반 스펙트럼 피크/포락선 리플 보고 | 실측 필요 | 실측 샘플 확보 시 **2단계 스캔 결과(D, score)로 카탈로그 등록 최우선 후보** |
@@ -30,6 +30,8 @@
 
 ---
 
+> **2026-12-22 갱신:** Google Lyria의 "시간축 프레임 주기성"을 **없음 → 있음**으로 고쳤습니다. `ai_1~3`은 C2PA에 `producer_ai`로만 적혀 있지만 제공자 확인에 따라 Lyria로 묶었습니다. 곡별 수치와 한계는 [SPEC.md](./SPEC.md) §4.1.3을 참고하세요.
+
 ## 3. 모델 유형별 3대 분류 & 권장 방어 전략
 
 ### 유형 A: 격자 + C2PA/워터마크 모두 존재 (예: Suno)
@@ -37,9 +39,9 @@
 - **운영 전략:** 메타데이터가 살아 있으면 **0단계(`C2PA AI 확인`)**로 오탐 0% 확정, SNS/유튜브 재인코딩으로 메타데이터가 지워져도 **1단계 카탈로그(`200Hz`)**가 강건하게 방어.
 
 ### 유형 B: 무격자(에일리어싱 억제) + C2PA/워터마크 존재 (예: Google Lyria, 최신 ElevenLabs 추정)
-- **방어력:** 원본·C2PA 보존 시 높음 / 메타데이터 제거 시 취약
+- **방어력:** 원본·C2PA 보존 시 높음 / 메타데이터 제거 시 `1D`(Lyria, 탐색 단계)에 의존
 - **운영 전략:**
-  1. **0단계 C2PA 파서**를 상시 활성화(본 대시보드에 구현 완료).
+  1. **0단계 C2PA 파서**를 상시 활성화(대시보드와 `lattice.py`에 구현 완료).
   2. 서비스 운영 시 각 사업자의 **공식 워터마크 검출기/API**(Google SynthID, ElevenLabs Provenance API 등)를 **0.5단계**로 연동.
   3. 메타데이터·워터마크가 모두 소실된 경우를 대비해 학습 기반(신경망) 탐지기를 **보조 수동검토 트리거**로 병행.
 
@@ -55,11 +57,11 @@
 
 새로운 AI 음악 모델(Udio, Riffusion, ElevenLabs, ACE-Step 등)의 음원 **최소 2~3곡(서로 다른 장르·템포)**을 확보하면 아래 순서로 측정해 위 표의 `[문헌·아키텍처 분석]` 항목을 `[직접 실측]`으로 갱신합니다.
 
-1. **0단계 C2PA 검사:** [dashboard.html](file:///Users/nate.mini/Desktop/AI%20Music%20detector/dashboard.html)에 업로드해 C2PA 유무, `claim_generator`, `signers`, `digitalSourceType`, `softBindings`, 워터마크 언급 여부를 기록합니다.
+1. **0단계 C2PA 검사:** [dashboard.html](./dashboard.html)에 업로드해 C2PA 유무, `claim_generator`, `signers`, `digitalSourceType`, `softBindings`, 워터마크 언급 여부를 기록합니다.
 2. **1·2단계 격자 검사 (`lattice.py` / 대시보드):**
    - `sr`, 유효 대역폭 `bw`, `5kHz+` 지속 라인 개수 및 최대 잔차 dB 확인.
    - `0단계 우선 판정` 체크박스를 **해제**해 순수 음향 판정(`n_seg/8`, `seg_q25`, `seg_med`, 2단계 `D`, `score`, `matched/lattice_pts`)을 기록합니다.
 3. **재인코딩 내성 확인 (선택):** 원본에서 검출된 경우 MP3 128k / AAC 160k 재인코딩 후에도 생존하는지 확인합니다.
 4. **카탈로그 편입 검토:** 서로 다른 곡 2곡 이상에서 동일한 간격 `D`가 일관되게(그리고 사람 음원에서는 미검출로) 확인되면 `CATALOG`에 신규 항목으로 추가합니다.
    - *주의:* 기존 Suno(`200Hz`)의 정수배(`100`, `400`, `600Hz`)나 약수인 경우 표기 충돌을 감안해 명칭·설명란에 주의사항을 명시합니다.
-5. **무격자 확인 시 추가 검사:** `5kHz+` 지속 라인이 거의 없다면 `NFFT=65536` 고해상도 스캔, `Mid/Side` 채널 분리, 고역 시간 포락선 주기성(무반주·아웃트로 구간에서 유지되는지 필수 확인)을 추가로 점검해 본 문서에 결과를 반영합니다.
+5. **무격자 확인 시 추가 검사:** `5kHz+` 지속 라인이 거의 없다면 `NFFT=65536` 고해상도 스캔, `Mid/Side` 채널 분리, 고역 시간 포락선 주기성(`1D` 단계가 25/50Hz를 자동 측정하며 50Hz는 Opus 코덱에서도 생기므로 주의, 무반주·아웃트로 구간에서 유지되는지 필수 확인)을 추가로 점검해 본 문서에 결과를 반영합니다.
